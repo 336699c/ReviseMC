@@ -1,0 +1,10 @@
+{"type":"header","lecture":"5","topics":["Deadlock","Banker Algorithm"]}
+{"tag":"5a","q":"Deadlock 的四個必要條件不包括下列哪一項？","options":["Mutual exclusion","Hold and wait","No preemption","Paging"],"explanations":["必要條件之一：資源一次只能被一個 process 持有","必要條件之一：持有資源同時等待其他資源","必要條件之一：資源不可被強制搶走","Paging 是記憶體管理技術，與 deadlock 必要條件無關"],"answer":3}
+{"tag":"5a","q":"若系統中每個 resource 只有一個 instance，最適合用哪個圖偵測 deadlock？","options":["Resource allocation graph","Wait-for graph","Page table","Buddy system"],"explanations":["RAG 是通用做法，但單一 instance 時可化簡","單一 instance 時 wait-for graph 有 cycle 即 deadlock","page table 與 deadlock 無關","buddy system 是記憶體配置"],"answer":1}
+{"tag":"Banker Algorithm","q":"Banker's algorithm 的主要用途是？","options":["Deadlock avoidance","CPU scheduling","Disk defragmentation","Cache replacement"],"explanations":["以安全序列判斷是否進入不安全狀態，屬 avoidance","這是 scheduler 的工作","與磁碟重組無關","與快取無關"],"answer":0}
+{"tag":"Banker Algorithm","q":"Banker's algorithm 在什麼情況下會拒絕 request？","options":["滿足 request 後不存在安全序列","request 大於 available 但小於 need","系統有閒置 CPU","process 數少於 resource 種類"],"explanations":["安全性檢查失敗即拒絕或要求等待","仍須做安全性檢查","與 CPU 閒置無關","與 process 數量無關"],"answer":0}
+{"type":"header","lecture":"6","topics":["Scheduling","Round Robin"]}
+{"tag":"6a","q":"Round Robin 的 time quantum 太大，行為最接近哪個演算法？","options":["FCFS","SJF","Priority scheduling","Multilevel queue"],"explanations":["quantum 大到每個 process 都能一次跑完，就退化成 FCFS","SJF 需要最短 job 優先","需要優先權設定","需要多層隊列設計"],"answer":0}
+{"tag":"6a","q":"Round Robin 的 time quantum 太小，主要代價是？","options":["Context switch 過多","Starvation","Deadlock","Page fault 增加"],"explanations":["頻繁切換造成 overhead 上升","RR 不會 starvation","RR 不會 deadlock","與 page fault 無直接關係"],"answer":0}
+{"tag":"Scheduling","q":"下列哪個指標最直接反映 scheduling 的好壞？","options":["平均等待時間","磁碟轉速","快取命中率","螢幕解析度"],"explanations":["等待時間是經典指標","屬硬體規格","屬記憶體層","與 scheduling 無關"],"answer":0}
+{"tag":"6a","q":"Short 題：請說明 Round Robin 如何避免 starvation。（自評題）","type":"short","keys":["每個 process 都有機會輪到","time quantum 上限","ready queue 先進先出"],"rubric":"需提到輪流執行與 quantum 上限，因此等待時間有上界。"}

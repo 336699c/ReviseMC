@@ -147,6 +147,77 @@
     ]);
   }
 
+  function quarantinePanel(ctx) {
+    var state = ctx.state;
+    var list = state.quarantine.slice().sort(function (a, b) {
+      return (a.lineNo || 0) - (b.lineNo || 0);
+    });
+
+    function clearAll() {
+      dom.confirmDialog({
+        title: '清除隔離紀錄',
+        message: '只會刪除隔離區的錯誤紀錄，已入庫的題目不受影響。',
+        confirmLabel: '清除',
+        danger: true
+      }).then(function (ok) {
+        if (!ok) return null;
+        return MC.db.clearQuarantine(state.currentCourseId).then(function () {
+          return ctx.app.reloadCourses();
+        }).then(function () {
+          dom.toast('已清除隔離紀錄', 'ok');
+          ctx.refresh();
+        });
+      }).catch(function (err) {
+        dom.toast('清除失敗：' + (err.message || err), 'bad');
+      });
+    }
+
+    var head = h('div', { class: 'panel-head' }, [
+      h('h3', { text: '匯入隔離區（Quarantine）' }),
+      list.length
+        ? h('button', {
+          type: 'button', class: 'btn btn-sm btn-ghost', text: '清除紀錄',
+          onclick: clearAll
+        })
+        : h('span', { class: 'hint', text: '沒有紀錄' })
+    ]);
+
+    if (!list.length) {
+      return h('section', { class: 'panel' }, [
+        head,
+        h('p', { class: 'small muted', text: '目前沒有被隔離的壞行。' })
+      ]);
+    }
+
+    var shown = list.slice(0, 50);
+    var rows = shown.map(function (item) {
+      return h('tr', null, [
+        h('td', { class: 'mono tiny', text: String(item.lineNo) }),
+        h('td', { class: 'small', text: item.reason }),
+        h('td', {
+          class: 'mono tiny dim',
+          style: { wordBreak: 'break-all', maxWidth: '300px' },
+          text: item.raw
+        })
+      ]);
+    });
+
+    return h('section', { class: 'panel' }, [
+      head,
+      h('table', { class: 'table' }, [
+        h('thead', null, h('tr', null, [
+          h('th', { text: '行號' }),
+          h('th', { text: '原因' }),
+          h('th', { text: '原始內容' })
+        ])),
+        h('tbody', null, rows)
+      ]),
+      list.length > shown.length
+        ? h('p', { class: 'tiny dim', text: '只顯示前 50 行，共 ' + list.length + ' 行。' })
+        : null
+    ]);
+  }
+
   MC.views.settings = {
     render: function (host, ctx) {
       dom.clear(host);
@@ -160,13 +231,7 @@
         storagePanel(ctx),
         coursesPanel(ctx),
         courseDataPanel(ctx),
-        dom.placeholderPanel({
-          id: 'settings-quarantine',
-          phase: 'P2',
-          title: '匯入隔離區（Quarantine）',
-          desc: '匯入時被隔離的壞行會連同行號與原因保存在這裡。',
-          items: ['壞行清單（行號 / 原因 / 原始內容）', '清除隔離紀錄']
-        }),
+        quarantinePanel(ctx),
         dom.placeholderPanel({
           id: 'settings-maintenance',
           phase: 'P5',

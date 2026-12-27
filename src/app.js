@@ -6,8 +6,8 @@
   var h = dom.h;
 
   var App = {
-    phase: 'P1',
-    phaseLabel: 'persistence',
+    phase: 'P2',
+    phaseLabel: 'importer',
 
     state: {
       ready: false,
@@ -335,9 +335,13 @@
     /* ---------------- 尚未實作（佔位） ---------------- */
 
     openImport: function () {
+      if (MC.importFlow) {
+        MC.importFlow.open(this.ctx);
+        return;
+      }
       dom.modal({
         title: '匯入 JSONL',
-        body: [h('p', { class: 'muted', text: 'JSONL 匯入會在 Phase 2 完成後開放（逐行容錯 + Quarantine）。' })],
+        body: [h('p', { class: 'muted', text: '匯入模組尚未載入。' })],
         actions: [{ label: '知道了', variant: 'primary' }]
       });
     }

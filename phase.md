@@ -6,7 +6,7 @@
 > 所有未完成功能以佔位卡片（`data-placeholder` + phase 標籤）預留，不出現死連結或白畫面。
 
 - 最後更新：2026-12-27
-- 目前進度：**Phase 1 進行中**（詳見下方狀態表）
+- 目前進度：**Phase 3a 進行中**（詳見下方狀態表）
 
 ---
 
@@ -48,8 +48,8 @@
 | --- | --- | --- | --- |
 | **P0** | 骨架與導航 | 可運行外殼：版面、hash router、四個 view 空狀態 | ✅ 完成 |
 | **P1** | 持久化與課程 | IndexedDB 存取層 + Course 建立/切換/刪除 | ✅ 完成 |
-| **P2** | JSONL 匯入 | 逐行容錯解析、Topic 分配、Quarantine 報告 | 🚧 進行中 |
-| **P3a** | 抽題引擎 | 範圍選擇 + N/A 隊列 + 加權抽題 + 狀態機（純邏輯） | ⏳ 待做 |
+| **P2** | JSONL 匯入 | 逐行容錯解析、Topic 分配、Quarantine 報告 | ✅ 完成 |
+| **P3a** | 抽題引擎 | 範圍選擇 + N/A 隊列 + 加權抽題 + 狀態機（純邏輯） | 🚧 進行中 |
 | **P3b** | MC 測驗 | 答題畫面、紅綠回饋、逐項解釋、統計寫回 | ⏳ 待做 |
 | **P4** | Short 題與儀表板 | 自評 O/X、Topic 進度、mastery 分佈 | ⏳ 待做 |
 | **P5** | 題目維護 | 編輯題目、手動合併 Topic、範圍重置 | ⏳ 待做 |
@@ -112,6 +112,8 @@
   - 驗證：MC 需 4–5 個選項、`explanations` 等長、`answer` 在範圍內；Short 需 `prompt`。
 - `src/core/importer.js`：解析結果 → 單一 `readwrite` transaction 批次寫入（先分類 Valid / Quarantine 再落盤）。
 - UI：Paste Modal（貼上 / 選檔）、匯入報告（成功數 / 隔離數 / topic 變更）、Quarantine 清單（可清除）。
+- **題庫瀏覽**：按 Lecture → Topic → questionId 分組的唯讀列表，支援關鍵字搜尋與 mastery 篩選（用來驗證匯入結果）。
+- `samples/demo.jsonl`：可直接貼入的示範題庫。
 
 **佔位項**：抽題流程仍為佔位。
 
@@ -222,7 +224,7 @@
 | Phase 半程 | `P<n>a: <已完成部分>`（例：`P3a: scheduler and mastery state machine`） |
 | 修 bug | `fix: <問題>`（可附 `P<n>` 前綴） |
 
-Commit 前自測：`node --test tests` 全綠（若有測試）+ 手動開頁確認 console 乾淨。
+Commit 前自測：`node --test` 全綠（若有測試）+ 手動開頁確認 console 乾淨。
 
 ---
 
@@ -236,7 +238,7 @@ python -m http.server 8000   # 然後開 http://localhost:8000
 # 或直接雙擊 index.html（file:// 下會退回記憶體模式，功能仍可試）
 ```
 
-- 單元測試：`node --test tests`（不需要 npm install）。
+- 單元測試：`node --test`（自動搜尋 `tests/*.test.js`，不需要 npm install）。
 - 每個 phase 驗收時，先看 `phase.md` 對應的「驗收」段落，再手動走一次。
 
 ### GitHub Pages 部署（已驗證可行）
