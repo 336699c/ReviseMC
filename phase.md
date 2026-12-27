@@ -6,7 +6,7 @@
 > 所有未完成功能以佔位卡片（`data-placeholder` + phase 標籤）預留，不出現死連結或白畫面。
 
 - 最後更新：2026-12-27
-- 目前進度：**Phase 3a 進行中**（詳見下方狀態表）
+- 目前進度：**Phase 3b 完成並提交；Phase 4 未開始**（詳見下方狀態表與 `PROGRESS.md`）
 
 ---
 
@@ -51,7 +51,7 @@
 | **P2** | JSONL 匯入 | 逐行容錯解析、Topic 分配、Quarantine 報告 | ✅ 完成 |
 | **P3a** | 抽題引擎 | 範圍選擇 + N/A 隊列 + 加權抽題 + 狀態機（純邏輯） | ✅ 完成 |
 | **P3b** | MC 測驗 | 答題畫面、紅綠回饋、逐項解釋、統計寫回 + focus mode | ✅ 完成 |
-| **P4** | Short 題與儀表板 | 自評 O/X、Topic 進度、mastery 分佈 | 🚧 進行中 |
+| **P4** | Short 題與儀表板 | 自評 O/X、Topic 進度、mastery 分佈 | ⏳ 待做 |
 | **P5** | 題目維護 | 編輯題目、手動合併 Topic、範圍重置 | ⏳ 待做 |
 | **P6** | 匯出與韌性 | JSONL/JSON bundle 匯出匯入、quota 處理、收尾 | ⏳ 待做 |
 | **P7** | 主題切換（最終、優先度最低） | CSS tokens 化 + 5 套主題（neon / Claude / Gemini 深 / Gemini 淺 / Swiss）+ 記住偏好 | ⏳ 待做 |
@@ -257,3 +257,23 @@ python -m http.server 8000   # 然後開 http://localhost:8000
 2. **mastery 存兩份**（計數器 + 派生值）：方便排序與統計，寫入時統一由 `mastery.applyAnswer` 產生，避免不一致。
 3. **Topic 正規化以 course 為範圍**：同名 topic 出現在多個 lecture 時，tag 會變歧義 → 依 spec 歸入 `no tag`，而非猜測。
 4. **`no tag` 是每 lecture 一個真實 topic**：可被計分、可被合併，不當作隱藏分類。
+
+---
+
+## 5. 遠期目標（未排入 phase 的必做文件）
+
+> 這些不急，但成品交付前必須完成；優先度低於 P6，可與 P7 主題切換並行。
+
+1. **使用說明書**：一份 `USAGE.md`（或 `docs/usage.md`），涵蓋
+   - 如何開站（本機靜態伺服器 / GitHub Pages）、IndexedDB 與記憶體模式的差別；
+   - 第一次使用流程：建立 Course → 匯入 JSONL → 選範圍 → 練習 → 看進度；
+   - 完成度（mastery）六個狀態與權重的白話解釋；
+   - 匯出／備份與換裝置的做法。
+2. **題目導入格式文件**：`docs/import-format.md`
+   - JSONL 逐行格式、header 行、alias 表、4/5 選項與 explanations 等長等驗證規則；
+   - Quarantine 的意義與常見錯誤訊息對照；
+   - 一份**可直接貼給 ChatGPT 的 prompt 範本**：要求它由 PPT/講義逐頁產生 header + 題目行，
+     嚴格輸出 JSONL（單行一個物件、不要 markdown code fence、explanations 與 options 等長、
+     tag 使用 lecture-id 或 topic 名），並附「輸出前自我檢查」清單。
+   - 至少附一個完整可用的範例（可引用 `samples/demo.jsonl`）。
+3. **主題切換（P7）** 也屬遠期 polish，需在文件補上「主題如何選擇與記憶」。
