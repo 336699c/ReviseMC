@@ -49,9 +49,9 @@
 | **P0** | 骨架與導航 | 可運行外殼：版面、hash router、四個 view 空狀態 | ✅ 完成 |
 | **P1** | 持久化與課程 | IndexedDB 存取層 + Course 建立/切換/刪除 | ✅ 完成 |
 | **P2** | JSONL 匯入 | 逐行容錯解析、Topic 分配、Quarantine 報告 | ✅ 完成 |
-| **P3a** | 抽題引擎 | 範圍選擇 + N/A 隊列 + 加權抽題 + 狀態機（純邏輯） | 🚧 進行中 |
-| **P3b** | MC 測驗 | 答題畫面、紅綠回饋、逐項解釋、統計寫回 | ⏳ 待做 |
-| **P4** | Short 題與儀表板 | 自評 O/X、Topic 進度、mastery 分佈 | ⏳ 待做 |
+| **P3a** | 抽題引擎 | 範圍選擇 + N/A 隊列 + 加權抽題 + 狀態機（純邏輯） | ✅ 完成 |
+| **P3b** | MC 測驗 | 答題畫面、紅綠回饋、逐項解釋、統計寫回 + focus mode | ✅ 完成 |
+| **P4** | Short 題與儀表板 | 自評 O/X、Topic 進度、mastery 分佈 | 🚧 進行中 |
 | **P5** | 題目維護 | 編輯題目、手動合併 Topic、範圍重置 | ⏳ 待做 |
 | **P6** | 匯出與韌性 | JSONL/JSON bundle 匯出匯入、quota 處理、收尾 | ⏳ 待做 |
 | **P7** | 主題切換（最終、優先度最低） | CSS tokens 化 + 5 套主題（neon / Claude / Gemini 深 / Gemini 淺 / Swiss）+ 記住偏好 | ⏳ 待做 |

@@ -6,8 +6,8 @@
   var h = dom.h;
 
   var App = {
-    phase: 'P3a',
-    phaseLabel: 'scheduler',
+    phase: 'P3b',
+    phaseLabel: 'focus quiz',
 
     state: {
       ready: false,
@@ -330,6 +330,12 @@
       }).catch(function (err) {
         dom.toast('刪除失敗：' + (err.message || err), 'bad');
       });
+    },
+
+    /* ---------------- 練習 ---------------- */
+
+    startPractice: function (questions) {
+      MC.practice.start(this.ctx, questions);
     },
 
     /* ---------------- 尚未實作（佔位） ---------------- */
