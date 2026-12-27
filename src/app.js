@@ -6,8 +6,8 @@
   var h = dom.h;
 
   var App = {
-    phase: 'P2',
-    phaseLabel: 'importer',
+    phase: 'P3a',
+    phaseLabel: 'scheduler',
 
     state: {
       ready: false,

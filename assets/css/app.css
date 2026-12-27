@@ -358,6 +358,95 @@ p { margin: 0; }
 .lib-lecture .table th, .lib-lecture .table td { padding-left: 18px; padding-right: 18px; }
 .lib-lecture .table tr:last-child td { border-bottom: none; }
 
+/* ---------- scope picker ---------- */
+
+input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.scope-tree { display: flex; flex-direction: column; gap: 8px; }
+
+.scope-lecture {
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.scope-lecture > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 600;
+  list-style: none;
+}
+.scope-lecture > summary::-webkit-details-marker,
+.scope-topic > summary::-webkit-details-marker { display: none; }
+.scope-lecture > summary::after {
+  content: '▾';
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 11px;
+  transition: transform .15s ease;
+}
+.scope-lecture:not([open]) > summary::after { transform: rotate(-90deg); }
+.scope-lecture > summary:hover { background: var(--surface-3); }
+
+.scope-topic {
+  margin: 0 12px 10px 26px;
+  border-left: 1px solid var(--border-strong);
+  padding-left: 12px;
+}
+.scope-topic > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--muted);
+  list-style: none;
+}
+.scope-topic > summary:hover { color: var(--text); }
+
+.scope-qlist { display: flex; flex-direction: column; gap: 3px; padding: 2px 0 6px 4px; }
+
+.scope-q {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 4px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.scope-q:hover { background: var(--surface-3); color: var(--text); }
+.scope-q input { margin-top: 2px; }
+.scope-q-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scope-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
 /* ---------- env banner ---------- */
 
 .env-banner {
