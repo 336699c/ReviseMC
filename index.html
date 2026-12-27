@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ReviseMC · 概念題自測引擎</title>
+<meta name="description" content="純前端概念題自測引擎：JSONL 題庫、IndexedDB 持久化、N/A 優先與加權抽題。" />
+<link rel="stylesheet" href="assets/css/app.css" />
+</head>
+<body>
+<div class="env-banner" id="env-banner" hidden></div>
+
+<header class="app-header">
+  <div class="header-inner">
+    <a class="brand" href="#/quiz">
+      <span class="brand-mark" aria-hidden="true">R</span>
+      <span class="brand-text">
+        <strong>ReviseMC</strong>
+        <small>概念題自測引擎</small>
+      </span>
+    </a>
+
+    <div class="course-bar">
+      <label class="field-inline">
+        <span class="field-label">Course</span>
+        <select id="course-select" class="select" aria-label="選擇課程"></select>
+      </label>
+      <button type="button" class="btn btn-ghost" id="btn-new-course">＋ 新課程</button>
+      <button type="button" class="btn btn-primary" id="btn-import">匯入 JSONL</button>
+    </div>
+  </div>
+
+  <nav class="tabs" id="main-nav" aria-label="主導航">
+    <a class="tab" href="#/quiz" data-path="/quiz">練習</a>
+    <a class="tab" href="#/library" data-path="/library">題庫</a>
+    <a class="tab" href="#/progress" data-path="/progress">進度</a>
+    <a class="tab" href="#/settings" data-path="/settings">設定</a>
+  </nav>
+</header>
+
+<main class="view" id="view-root" tabindex="-1"></main>
+
+<footer class="app-footer">
+  <span id="footer-status">載入中…</span>
+  <span class="footer-phase" id="footer-phase">P0 · scaffold</span>
+</footer>
+
+<div id="modal-root"></div>
+<div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+
+<script src="src/core/util.js"></script>
+<script src="src/ui/dom.js"></script>
+<script src="src/ui/router.js"></script>
+<script src="src/ui/views/quiz.js"></script>
+<script src="src/ui/views/library.js"></script>
+<script src="src/ui/views/progress.js"></script>
+<script src="src/ui/views/settings.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
