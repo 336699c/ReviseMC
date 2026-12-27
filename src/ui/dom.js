@@ -90,6 +90,14 @@
     ]);
   }
 
+  /* 數值卡：statCard('題目', 42) */
+  function statCard(label, value) {
+    return h('div', { class: 'stat' }, [
+      h('div', { class: 'k', text: label }),
+      h('div', { class: 'v', text: String(value) })
+    ]);
+  }
+
   /* ---------- toast ---------- */
 
   function toast(message, kind) {
@@ -211,6 +219,7 @@
     pageHead: pageHead,
     placeholderPanel: placeholderPanel,
     emptyState: emptyState,
+    statCard: statCard,
     toast: toast,
     modal: modal,
     confirmDialog: confirmDialog

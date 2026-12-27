@@ -36,7 +36,24 @@
         return;
       }
 
+      var naCount = ctx.state.questions.filter(function (q) { return (q.appear | 0) === 0; }).length;
+
       host.appendChild(h('div', { class: 'stack' }, [
+        h('div', { class: 'stat-grid' }, [
+          dom.statCard('題目總數', ctx.state.questions.length),
+          dom.statCard('未作答 (N/A)', naCount),
+          dom.statCard('已作答', ctx.state.questions.length - naCount)
+        ]),
+        ctx.state.questions.length === 0
+          ? dom.emptyState({
+            title: '這個 Course 還沒有題目',
+            desc: '貼入 LLM 產生的 JSONL 題庫即可開始練習。',
+            actions: [h('button', {
+              type: 'button', class: 'btn btn-primary', text: '匯入 JSONL',
+              onclick: function () { ctx.app.openImport(); }
+            })]
+          })
+          : null,
         dom.placeholderPanel({
           id: 'scope-picker',
           phase: 'P3a',

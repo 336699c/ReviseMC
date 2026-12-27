@@ -6,7 +6,7 @@
 > 所有未完成功能以佔位卡片（`data-placeholder` + phase 標籤）預留，不出現死連結或白畫面。
 
 - 最後更新：2026-12-27
-- 目前進度：**Phase 0 進行中**（詳見下方狀態表）
+- 目前進度：**Phase 1 進行中**（詳見下方狀態表）
 
 ---
 
@@ -46,14 +46,15 @@
 
 | Phase | 主題 | 一句話交付 | 狀態 |
 | --- | --- | --- | --- |
-| **P0** | 骨架與導航 | 可運行外殼：版面、hash router、四個 view 空狀態 | 🚧 進行中 |
-| **P1** | 持久化與課程 | IndexedDB 存取層 + Course 建立/切換/刪除 | ⏳ 待做 |
-| **P2** | JSONL 匯入 | 逐行容錯解析、Topic 分配、Quarantine 報告 | ⏳ 待做 |
+| **P0** | 骨架與導航 | 可運行外殼：版面、hash router、四個 view 空狀態 | ✅ 完成 |
+| **P1** | 持久化與課程 | IndexedDB 存取層 + Course 建立/切換/刪除 | ✅ 完成 |
+| **P2** | JSONL 匯入 | 逐行容錯解析、Topic 分配、Quarantine 報告 | 🚧 進行中 |
 | **P3a** | 抽題引擎 | 範圍選擇 + N/A 隊列 + 加權抽題 + 狀態機（純邏輯） | ⏳ 待做 |
 | **P3b** | MC 測驗 | 答題畫面、紅綠回饋、逐項解釋、統計寫回 | ⏳ 待做 |
 | **P4** | Short 題與儀表板 | 自評 O/X、Topic 進度、mastery 分佈 | ⏳ 待做 |
 | **P5** | 題目維護 | 編輯題目、手動合併 Topic、範圍重置 | ⏳ 待做 |
 | **P6** | 匯出與韌性 | JSONL/JSON bundle 匯出匯入、quota 處理、收尾 | ⏳ 待做 |
+| **P7** | 主題切換（最終、優先度最低） | CSS tokens 化 + 5 套主題（neon / Claude / Gemini 深 / Gemini 淺 / Swiss）+ 記住偏好 | ⏳ 待做 |
 
 ---
 
@@ -139,22 +140,28 @@
 
 ---
 
-## P3b — MC 測驗流程
+## P3b — MC 測驗流程（含 Focus Mode）
 
-**目標**：可真正做題並把結果寫回。
+**目標**：可真正做題並把結果寫回；練習時進入專注模式。
 
 **交付**
-- Quiz view：題目卡、選項按鈕、點擊後紅/綠標示 + 展開逐項解釋與正確答案解釋。
+- **Focus mode**：開始練習後隱藏頂部 header bar（品牌 / course 切換 / tabs 全部不顯示），畫面只保留左側 sidebar + 主區答題卡；按「離開」回 dashboard（恢復一般版面）。
+- **左側 Sidebar**：頂部「離開」按鈕；列出每個 Lecture 的進度（完成數 / 總數 + 百分比）。點擊某個 Lecture 才展開該 Lecture 下各 Tag 的進度。
+  - 預設**全部收合**；每次關閉 sidebar 再打開，所有 Lecture 必須回到收合狀態（不記憶展開狀態）。
+  - sidebar 可收合／展開（窄螢幕時覆蓋式 drawer）。
+- **答題卡位置**：在 focus mode 主區（右側），**不沿用** P3a 範圍選擇器下方的位置。
+- 題目卡：選項按鈕、點擊後紅/綠標示 + 展開逐項解釋與正確答案解釋。
 - 寫回：`applyAnswer` → 更新 `appear/correct/streak/hasEverCorrect/mastery`，單筆 `put`。
 - Session 摘要：本輪答題數、答對率、剩餘 `NA` / 加權池大小、結束或繼續。
-- 「重新開始」與「回到範圍選擇」。
 
 **佔位項**：Short 題（顯示「Phase 4」標籤）、錯題本。
 
 **驗收**
-1. 答錯 → `mastery` 由 `NA` 變 `0`；連答對 2 次 → `1.0` 且不再被抽中。
-2. 解釋與正確答案能同時看到；不會重複計分（同一題第二次點擊無效）。
-3. reload 後統計保留。
+1. 開始練習後頂部 bar 消失、只剩 sidebar + 答題卡；「離開」可回 dashboard。
+2. 每個 Lecture 預設收合；展開 A 後關閉 sidebar 再開，A 亦已收合。
+3. 答錯 → `mastery` 由 `NA` 變 `0`；連答對 2 次 → `1.0` 且不再被抽中。
+4. 解釋與正確答案能同時看到；同一題第二次點擊不重複計分。
+5. reload 後統計保留。
 
 ---
 
@@ -231,6 +238,14 @@ python -m http.server 8000   # 然後開 http://localhost:8000
 
 - 單元測試：`node --test tests`（不需要 npm install）。
 - 每個 phase 驗收時，先看 `phase.md` 對應的「驗收」段落，再手動走一次。
+
+### GitHub Pages 部署（已驗證可行）
+- 全站資源都是**相對路徑**（`assets/css/app.css`、`src/*.js`），可在
+  `https://<user>.github.io/<repo>/` 子路徑下正常載入；無絕對路徑、無 build step、無 `fetch`。
+- 路由用 hash（`#/quiz`），不需要 404 fallback 或任何伺服器 rewrite。
+- 推送後：repo → Settings → Pages → Source = `Deploy from a branch` → 選 `main` / `root`（本 repo 目前分支為 `master`）。
+- IndexedDB 在 Pages（https）正常；`file://` 會退回記憶體模式（頁首有提示）。
+- `.nojekyll` 已加入，避免 GitHub 的 Jekyll 處理靜態檔。
 
 ---
 
