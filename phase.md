@@ -53,7 +53,7 @@
 | **P3b** | MC 測驗 | 答題畫面、紅綠回饋、逐項解釋、統計寫回 + focus mode | ✅ 完成 |
 | **P4** | Short 題與儀表板 | 自評 O/X、Topic 進度、mastery 分佈 | ✅ 完成 |
 | **P5** | 題目維護 | 編輯題目、手動合併 Topic、範圍重置 | ✅ 完成 |
-| **P6** | 匯出與韌性 | JSONL/JSON bundle 匯出匯入、quota 處理、收尾 | ⏳ 待做 |
+| **P6** | 匯出與韌性 | JSONL/JSON bundle 匯出匯入、quota 處理、收尾 | ✅ 完成 |
 | **P7** | 主題切換（最終、優先度最低） | CSS tokens 化 + 5 套主題（neon / Claude / Gemini 深 / Gemini 淺 / Swiss）+ 記住偏好 | ⏳ 待做 |
 
 ---
@@ -217,12 +217,28 @@
 
 **目標**：資料可带走、可備份，極端情況不白畫面。
 
+**狀態**：✅ 完成
+
 **交付**
-- 匯出：單 course 的 JSONL（題庫）與 JSON bundle（含統計與 quarantine）。
-- 匯入 bundle（重建 course，重新分配 id 但不撞號）。
-- Quota / 私密模式：捕捉 `QuotaExceededError`、開啟失敗 → 明確提示 + 一鍵下載備份。
-- 多分頁：`versionchange` / `BroadcastChannel` 提示重新載入。
-- `README` 補上使用說明（如何 serve、如何部署 Pages）。
+- `src/core/exporter.js`（純函式，可測試）
+  - `toJsonl()`：每 lecture 一行 header + 題目行，可再貼回「匯入 JSONL」。
+  - `toBundle()`：題庫 + `appear/correct/streak/hasEverCorrect` + topic 定義。
+  - `parseBundle()`：schema / 欄位驗證，`mastery` 由計數器重算。
+  - `toImportRecords()`：以新 `courseId` 重建 topic / question id，`questionId` 重編避免撞號。
+- `src/ui/backup.js`：設定頁「備份與匯出」面板（下載 JSONL / bundle、上傳 bundle 還原成新課程）。
+- 韌性：
+  - `QuotaExceededError` 會顯示 banner，提示先匯出備份再刪課程。
+  - 設定頁用量 ≥ 80% 時顯示「剩餘空間偏低，建議先下載備份」。
+  - `BroadcastChannel('reviseMC')`：其他分頁有結構性變更時，本頁顯示「請按 F5 重新載入」banner；
+    逐題作答不會觸發（避免洗版）。
+- 單元測試：`tests/exporter.test.js`（格式 / roundtrip / 錯誤 / 匯入 record）與
+  `tests/db-memory.test.js`（記憶體 backend 的寫入、刪除連帶清除、change listener 時機）。
+  測試總數 31。
+
+**實作備註**
+- JSONL 不含完成度；bundle 才有。這是刻意的分工，避免「重新匯入題庫」意外覆蓋進度（實際上是 append，不會覆蓋）。
+- bundle 匯入一律建立新課程（名稱加「（還原）」），不做就地覆蓋，最安全。
+- 尚未做「下載後自動上傳」的端到端點擊測試；bundle 轉換與寫入路徑由 Node 測試覆蓋。
 
 **驗收**
 1. 匯出 → 清空 → 匯入，題目數與統計一致。
