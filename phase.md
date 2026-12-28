@@ -313,10 +313,12 @@
 **Focus mode 選項洗牌**
 - 每次呈現 MC 題時以 `util.shuffleIndices` 重新洗牌「顯示順序」，只影響顯示，
   不改動存檔的 `options` / `explanations` / `answer`。
-- 作答時以原始索引判斷對錯；選項字母（A–E）、紅綠標示與逐項解釋都依顯示順序重排，
-  「正確答案是 X」的 X 也是顯示字母。
+- 映射抽成純模組 `src/core/quiz-presenter.js`（`buildOrder` / `presentedOptions` /
+  `answerPosition` / `isCorrect`）：選項字母（A–E）、文字、解釋、是否正確全部由同一份
+  `order` 決定；「正確答案是 X」的 X 也是顯示字母。
 - 洗牌後若剛好等於原順序，會做一次輪換，避免看起來沒打亂。
-- 新增 `tests/util.test.js`（排列、強制輪換、固定 random 可重現、0/1 邊界），測試總數 43。
+- 新增 `tests/util.test.js` 與 `tests/quiz-presenter.test.js`（排列、強制輪換、固定 random、
+  顯示順序 ↔ 原始索引 ↔ 正確答案的映射、缺解釋），測試總數 48。
 
 **已知限制**
 - 每次重新呈現同一題都會重新洗牌，因此同一題前後兩次的選項字母不同（刻意設計）。

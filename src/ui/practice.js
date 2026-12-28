@@ -176,26 +176,23 @@
     ]);
   }
 
-  /* 每次呈現題目都重新洗牌；只影響顯示順序，不改動存檔的選項與 answer */
-  function shuffleOptions(q) {
-    return util.shuffleIndices((q.options || []).length);
-  }
-
+  /* MC 選項每次呈現都重新洗牌；映射邏輯在 core/quiz-presenter.js（可單獨測試） */
   function buildMcCard(q) {
-    var order = shuffleOptions(q);
+    var order = MC.quizPresenter.buildOrder(q);
+    var items = MC.quizPresenter.presentedOptions(q, order);
     var feedback = h('div', { class: 'q-feedback', hidden: true });
     var nextBtn = h('button', {
       type: 'button', class: 'btn btn-primary', text: '下一題', hidden: true,
       onclick: advance
     });
 
-    var buttons = order.map(function (originalIndex, position) {
+    var buttons = items.map(function (item) {
       var btn = h('button', { type: 'button', class: 'opt' }, [
-        h('span', { class: 'opt-key', text: String.fromCharCode(65 + position) }),
-        h('span', { class: 'opt-text', text: q.options[originalIndex] })
+        h('span', { class: 'opt-key', text: item.letter }),
+        h('span', { class: 'opt-text', text: item.text })
       ]);
       btn.addEventListener('click', function () {
-        choose(originalIndex, order, buttons, feedback, nextBtn);
+        choose(item.original, order, buttons, feedback, nextBtn);
       });
       return btn;
     });
@@ -232,14 +229,14 @@
     if (!q || session.answeredThis) return;
     session.answeredThis = true;
 
-    var isCorrect = originalIndex === q.answer;
-    var answerPosition = order.indexOf(q.answer);
+    var items = MC.quizPresenter.presentedOptions(q, order);
+    var isCorrect = MC.quizPresenter.isCorrect(q, originalIndex);
+    var answerPosition = MC.quizPresenter.answerPosition(q, order);
 
-    buttons.forEach(function (btn, position) {
-      var original = order[position];
-      btn.disabled = true;
-      if (original === q.answer) btn.classList.add('is-correct');
-      if (original === originalIndex && !isCorrect) btn.classList.add('is-wrong');
+    items.forEach(function (item, position) {
+      buttons[position].disabled = true;
+      if (item.isCorrect) buttons[position].classList.add('is-correct');
+      if (item.original === originalIndex && !isCorrect) buttons[position].classList.add('is-wrong');
     });
 
     dom.clear(feedback);
@@ -248,23 +245,20 @@
       class: 'q-verdict ' + (isCorrect ? 'is-ok' : 'is-bad'),
       text: isCorrect
         ? '答對了'
-        : '答錯了，正確答案是 ' + String.fromCharCode(65 + answerPosition)
+        : '答錯了，正確答案是 ' + items[answerPosition].letter
     }));
 
-    feedback.appendChild(h('div', { class: 'exp-list' }, order.map(function (original, position) {
+    feedback.appendChild(h('div', { class: 'exp-list' }, items.map(function (item) {
       var cls = 'exp-item';
-      if (original === q.answer) cls += ' is-correct';
-      else if (original === originalIndex) cls += ' is-wrong';
+      if (item.isCorrect) cls += ' is-correct';
+      else if (item.original === originalIndex) cls += ' is-wrong';
 
       return h('div', { class: cls }, [
         h('div', { class: 'exp-head' }, [
-          h('span', { class: 'opt-key', text: String.fromCharCode(65 + position) }),
-          h('span', { text: q.options[original] })
+          h('span', { class: 'opt-key', text: item.letter }),
+          h('span', { text: item.text })
         ]),
-        h('p', {
-          class: 'exp-text',
-          text: q.explanations && q.explanations[original] ? q.explanations[original] : '（沒有提供解釋）'
-        })
+        h('p', { class: 'exp-text', text: item.explanation })
       ]);
     })));
 
