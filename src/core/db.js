@@ -25,6 +25,17 @@
   var backend = null;
   var backendKind = 'none';
   var backendError = null;
+  var changeListener = null;
+
+  function setChangeListener(listener) {
+    changeListener = typeof listener === 'function' ? listener : null;
+  }
+
+  /* 只通知「結構性變更」（課程 / topic / 匯入 / 批次寫入），逐題作答不通知，避免別的分頁被洗版 */
+  function notifyChange() {
+    if (!changeListener) return;
+    try { changeListener(); } catch (err) { console.error('[ReviseMC] change listener 失敗', err); }
+  }
 
   /* ---------------- helpers ---------------- */
 
@@ -340,7 +351,10 @@
       createdAt: now,
       updatedAt: now
     };
-    return backend.put('courses', record).then(function () { return record; });
+    return backend.put('courses', record).then(function () {
+      notifyChange();
+      return record;
+    });
   }
 
   function renameCourse(courseId, name) {
@@ -350,12 +364,15 @@
       if (!course) throw new Error('找不到課程');
       course.name = trimmed;
       course.updatedAt = Date.now();
-      return backend.put('courses', course).then(function () { return course; });
+      return backend.put('courses', course).then(function () {
+        notifyChange();
+        return course;
+      });
     });
   }
 
   function deleteCourse(courseId) {
-    return backend.deleteCourseCascade(courseId);
+    return backend.deleteCourseCascade(courseId).then(function () { notifyChange(); });
   }
 
   function loadCourse(courseId) {
@@ -373,12 +390,24 @@
   function getQuarantine(courseId) { return backend.getAllByCourse('quarantine', courseId); }
 
   function saveQuestion(question) { return backend.put('questions', question); }
-  function saveQuestions(questions) { return backend.putMany('questions', questions); }
-  function saveTopics(topics) { return backend.putMany('topics', topics); }
-  function deleteTopic(topicId) { return backend.remove('topics', topicId); }
-  function clearQuarantine(courseId) { return backend.deleteByCourse('quarantine', courseId); }
-  function writeImport(payload) { return backend.writeImport(payload); }
-  function clearAll() { return backend.clearAll(); }
+  function saveQuestions(questions) {
+    return backend.putMany('questions', questions).then(function () { notifyChange(); });
+  }
+  function saveTopics(topics) {
+    return backend.putMany('topics', topics).then(function () { notifyChange(); });
+  }
+  function deleteTopic(topicId) {
+    return backend.remove('topics', topicId).then(function () { notifyChange(); });
+  }
+  function clearQuarantine(courseId) {
+    return backend.deleteByCourse('quarantine', courseId).then(function () { notifyChange(); });
+  }
+  function writeImport(payload) {
+    return backend.writeImport(payload).then(function () { notifyChange(); });
+  }
+  function clearAll() {
+    return backend.clearAll().then(function () { notifyChange(); });
+  }
 
   function storageInfo() {
     var out = { kind: backendKind, estimated: null, persisted: null };
@@ -445,6 +474,7 @@
     readLastCourseId: readLastCourseId,
     writeLastCourseId: writeLastCourseId,
     makeTopicId: makeTopicId,
-    makeQuestionUid: makeQuestionUid
+    makeQuestionUid: makeQuestionUid,
+    setChangeListener: setChangeListener
   };
 });

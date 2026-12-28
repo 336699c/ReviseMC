@@ -34,9 +34,15 @@
 
     if (info.estimated) {
       info.estimated.then(function (est) {
-        usage.textContent = est
-          ? '用量：' + formatBytes(est.usage) + ' / 配額 ' + formatBytes(est.quota)
-          : '用量：無法取得';
+        if (!est) {
+          usage.textContent = '用量：無法取得';
+          return;
+        }
+        usage.textContent = '用量：' + formatBytes(est.usage) + ' / 配額 ' + formatBytes(est.quota);
+        if (est.quota && est.usage / est.quota >= 0.8) {
+          usage.textContent += ' · 剩餘空間偏低，建議先下載備份';
+          usage.style.color = 'var(--warn)';
+        }
       });
     } else {
       usage.textContent = '用量：此瀏覽器不支援 storage.estimate()';
@@ -418,13 +424,7 @@
         courseDataPanel(ctx),
         quarantinePanel(ctx),
         maintenancePanel(ctx),
-        dom.placeholderPanel({
-          id: 'settings-backup',
-          phase: 'P6',
-          title: '備份與匯出',
-          desc: '匯出單一 course 的 JSONL 題庫與含統計的 JSON bundle；也可從 bundle 還原。',
-          items: ['匯出題庫 JSONL', '匯出 / 匯入 JSON bundle', 'quota 不足時的提示與一鍵下載']
-        }),
+        MC.backup ? MC.backup.panel(ctx) : null,
         dom.placeholderPanel({
           id: 'settings-theme',
           phase: 'P7',

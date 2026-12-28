@@ -6,8 +6,8 @@
   var h = dom.h;
 
   var App = {
-    phase: 'P5',
-    phaseLabel: 'maintenance',
+    phase: 'P6',
+    phaseLabel: 'backup & resilience',
 
     state: {
       ready: false,
@@ -36,6 +36,7 @@
       };
 
       this.bindHeader();
+      this.setupCrossTab();
       this.renderFooter();
 
       this.boot().catch(function (err) {
@@ -78,6 +79,32 @@
       banner.hidden = false;
       banner.className = 'env-banner' + (kind === 'danger' ? ' is-danger' : '');
       banner.textContent = message;
+    },
+
+    /* ---------------- 多分頁同步 ---------------- */
+
+    setupCrossTab: function () {
+      var self = this;
+      if (typeof BroadcastChannel === 'undefined') return;
+
+      var channel;
+      try {
+        channel = new BroadcastChannel('reviseMC');
+      } catch (err) {
+        return;
+      }
+
+      channel.onmessage = function (ev) {
+        if (!ev.data || ev.data.type !== 'data-changed') return;
+        self.showBanner(
+          '另一個分頁更新了資料（課程 / 題庫 / 分類）。請按 F5 重新載入，避免兩邊狀態不一致。',
+          'warn'
+        );
+      };
+
+      MC.db.setChangeListener(function () {
+        channel.postMessage({ type: 'data-changed', at: Date.now() });
+      });
     },
 
     /* ---------------- header ---------------- */
