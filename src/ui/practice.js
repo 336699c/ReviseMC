@@ -130,17 +130,49 @@
   }
 
   function buildShortCard(q) {
+    var oBtn = h('button', { type: 'button', class: 'btn btn-primary', text: 'O · 我答對了' });
+    var xBtn = h('button', { type: 'button', class: 'btn btn-ghost', text: 'X · 我答錯了' });
+    var verdict = h('p', { class: 'q-verdict', hidden: true });
+    var nextBtn = h('button', {
+      type: 'button', class: 'btn btn-ghost', text: '下一題', hidden: true,
+      onclick: advance
+    });
+
+    function grade(isCorrect) {
+      if (session.answeredThis) return;
+      session.answeredThis = true;
+
+      oBtn.disabled = true;
+      xBtn.disabled = true;
+      verdict.hidden = false;
+      verdict.className = 'q-verdict ' + (isCorrect ? 'is-ok' : 'is-bad');
+      verdict.textContent = isCorrect ? '已記錄：答對（O）' : '已記錄：答錯（X）';
+      nextBtn.hidden = false;
+
+      commitAnswer(q, isCorrect);
+    }
+
+    oBtn.addEventListener('click', function () { grade(true); });
+    xBtn.addEventListener('click', function () { grade(false); });
+
     return h('section', { class: 'panel question-card' }, [
       metaRow(q),
       h('h2', { class: 'q-prompt', text: q.prompt }),
-      h('span', { class: 'ph-tag', text: 'Phase P4 · Short 題自評' }),
-      h('p', { class: 'small muted', text: 'Short 題的 O / X 自評會在 Phase 4 開放；本題暫時不計分。' }),
+      h('p', { class: 'small dim', text: '先在心裡（或紙上）講一次，再對照下方要點自評。' }),
       q.keys && q.keys.length
-        ? h('ul', { class: 'key-list' }, q.keys.map(function (key) { return h('li', { text: key }); }))
+        ? h('div', { class: 'field', style: { marginTop: '12px' } }, [
+          h('label', { text: '參考要點' }),
+          h('ul', { class: 'key-list' }, q.keys.map(function (key) { return h('li', { text: key }); }))
+        ])
         : null,
-      h('div', { class: 'q-foot' }, [
-        h('button', { type: 'button', class: 'btn btn-primary', text: '跳過', onclick: advance })
-      ])
+      q.rubric
+        ? h('div', { class: 'field', style: { marginTop: '12px' } }, [
+          h('label', { text: '評分參考' }),
+          h('p', { class: 'small muted', text: q.rubric })
+        ])
+        : null,
+      verdict,
+      h('div', { class: 'q-foot' }, [xBtn, oBtn, nextBtn])
     ]);
   }
 
@@ -167,6 +199,24 @@
       feedback,
       h('div', { class: 'q-foot' }, [nextBtn])
     ]);
+  }
+
+  /* 作答寫回：MC 與 Short 共用同一套狀態機與持久化 */
+  function commitAnswer(q, isCorrect) {
+    var next = mastery.applyAnswer(q, isCorrect);
+    Object.assign(q, next);
+    q.updatedAt = Date.now();
+
+    session.answered += 1;
+    if (isCorrect) session.correct += 1;
+    else session.wrong += 1;
+
+    MC.db.saveQuestion(q).catch(function (err) {
+      dom.toast('儲存失敗：' + (err.message || err), 'bad');
+    });
+
+    updateStats();
+    renderSidebarBody();
   }
 
   function choose(index, buttons, feedback, nextBtn) {
@@ -209,21 +259,7 @@
     })));
 
     nextBtn.hidden = false;
-
-    var next = mastery.applyAnswer(q, isCorrect);
-    Object.assign(q, next);
-    q.updatedAt = Date.now();
-
-    session.answered += 1;
-    if (isCorrect) session.correct += 1;
-    else session.wrong += 1;
-
-    MC.db.saveQuestion(q).catch(function (err) {
-      dom.toast('儲存失敗：' + (err.message || err), 'bad');
-    });
-
-    updateStats();
-    renderSidebarBody();
+    commitAnswer(q, isCorrect);
   }
 
   /* ---------------- 流程 ---------------- */

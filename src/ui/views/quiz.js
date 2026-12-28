@@ -170,7 +170,7 @@
       h('div', { class: 'scope-foot' }, [
         summaryEl,
         h('span', { class: 'spacer' }),
-        h('span', { class: 'tiny dim', text: '答題介面以 focus mode 呈現（P3b）' }),
+        h('span', { class: 'tiny dim', text: '開始後進入 focus mode' }),
         startBtn
       ])
     ]);
@@ -235,18 +235,15 @@
           dom.statCard('平均完成度', util.formatPct(summary.avg))
         ]),
         buildScopePanel(ctx, selected),
-        dom.placeholderPanel({
-          id: 'quiz-runner',
-          phase: 'P3b',
-          title: '答題介面（Focus mode）',
-          desc: '按「開始練習」後會隱藏頂部 bar，只保留左側 sidebar（離開按鈕 + Lecture / Tag 進度）與右側答題卡；這個區塊不會在原地展開。',
-          items: [
-            'MC 選項紅綠回饋 + 逐項解釋',
-            'Short 題自評 O / X（P4）',
-            '作答後寫回 appear / correct / streak / mastery',
-            'Session 摘要'
-          ]
-        })
+        h('section', { class: 'panel' }, [
+          h('div', { class: 'panel-head' }, [h('h3', { text: '練習方式' })]),
+          h('ul', { class: 'key-list' }, [
+            h('li', { text: '按「開始練習」進入 focus mode：頂部 bar 隱藏，左側只保留 sidebar。' }),
+            h('li', { text: 'sidebar 顯示每個 Lecture 的進度；點擊 Lecture 才展開各 Tag 進度（每次開合都會重新收合）。' }),
+            h('li', { text: 'MC 題點選項即時紅綠標示並展開逐項解釋；Short 題自行對照要點自評 O / X。' }),
+            h('li', { text: '按「離開」回到 dashboard；作答結果會即時寫入 IndexedDB。' })
+          ])
+        ])
       ]));
     }
   };

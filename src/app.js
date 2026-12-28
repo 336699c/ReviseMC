@@ -6,8 +6,8 @@
   var h = dom.h;
 
   var App = {
-    phase: 'P3b',
-    phaseLabel: 'focus quiz',
+    phase: 'P4',
+    phaseLabel: 'short & progress',
 
     state: {
       ready: false,
