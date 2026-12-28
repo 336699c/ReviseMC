@@ -1,8 +1,8 @@
 # PROGRESS — 進度記錄
 
 - 記錄時間：2026-12-28
-- 目前狀態：**P0–P7 全部完成並提交**（剩 `USAGE.md` 使用說明待補）
-- 站台狀態：可運行、功能可用；P7 驗收時 4 套主題實切、Prompt 按鈕實測
+- 目前狀態：**P0–P7 完成並提交；P7.1 驗收後修訂（prompt 約定 + JSONL 容錯）已完成**
+- 站台狀態：可運行；本輪瀏覽器工具不可用，UI 未實測（parser 由 39 個 Node 測試覆蓋）
 - 分支：`master`（**仍未設定 git remote**，未推上 GitHub）
 
 ---
@@ -21,6 +21,7 @@
 | P5 | 題目編輯 + Topic 合併 + Scoped reset | `a83727f` |
 | P6 | JSONL / bundle 匯出、bundle 還原、quota 與多分頁韌性 | `e185ae2` |
 | P7 | 五套主題切換（token 化 + localStorage）+ 匯入頁「複製 LLM 出題 Prompt」+ `docs/import-format.md` | `1037d9f` |
+| P7.1 | 出題 prompt 改為預設英文 / 5 選項；JSONL 容錯（字串真換行、黏行、fence、陣列、尾隨逗號） | `67ce29d` |
 
 （`dd15aac` / `055f439` / `eac8196` / `828645e` 為文件更新）
 
@@ -37,17 +38,22 @@
    偏好存 `localStorage['reviseMC.theme']`，head 先套用避免閃爍。
 9. **P7 追加**：匯入對話框「複製 LLM 出題 Prompt」→ 剪貼簿（失敗退 `execCommand`，
    再失敗開手動複製 modal），成功 toast「已複製出題 Prompt，貼給 LLM 即可」；不做跳轉。
-10. 文件：`docs/import-format.md`（格式 / alias / 驗證與隔離 / 完整 prompt / 範例 / FAQ）。
+   Prompt 約定：**除非使用者指定，題目一律英文、MC 預設 5 個選項**。
+10. 文件：`docs/import-format.md`（格式 / alias / 驗證與隔離 / 容錯表 / 完整 prompt / 範例 / FAQ）。
+11. **JSONL 容錯**（P7.1）：`parser.js` 逐行快路徑失敗後，從該行做「尊重字串」的括號掃描：
+    - 字串內真正的換行 → escape 後入庫（`summary.repaired` 計數）
+    - 多個物件黏在同一行（`}{` / `},{`）→ 拆開
+    - markdown fence、JSON 陣列包裹、尾隨逗號 → 自動處理
+    - 字串內的 `{` / `}` 不會被誤判；未閉合物件只隔離起始行
+    - 匯入結果多一張「自動修復」卡
 
 ### 測試狀態
 
-- `node --test` → **31 tests passed**（parser 9、mastery 8、scheduler 6、exporter 6、db-memory 2）。
-- 瀏覽器實測：
-  - P7 主題：5 張卡片 + 「目前」徽章；點 Claude → `body` 背景 `rgb(250,249,245)`；reload 後仍是 Claude；
-    點 Swiss → 直角、無圓角卡片；切回 Neon 正常。
-  - P7 Prompt：按鈕點擊後 `MC.llmPrompt.copy()` 回傳 true，toast 元素
-    `<div class="toast is-ok">已複製出題 Prompt，貼給 LLM 即可</div>` 確實插入 `#toast-root`。
-  - 先前各 phase 實測紀錄見下表前的功能清單。
+- `node --test` → **39 tests passed**（parser 16、mastery 8、scheduler 6、exporter 6、db-memory 2）。
+- 本輪（P7.1）瀏覽器工具回報 `Toolhost does not support remote browser owner isolation`，
+  因此 UI 未實際操作；parser 行為由 Node 測試覆蓋（含真實案例：fence + 字串真換行 + 第二個物件黏在同一行）。
+- P7 之前的瀏覽器實測紀錄：主題切換（Claude 背景 `rgb(250,249,245)`、reload 記憶）、
+  Swiss 直角、Prompt toast 插入 `#toast-root`、四頁 smoke test、console 全空。
 
 ---
 
@@ -55,6 +61,7 @@
 
 | 項目 | 狀態 | 備註 |
 | --- | --- | --- |
+| P7.1 的 UI（自動修復卡、壞格式匯入） | **未實測** | 本輪瀏覽器工具不可用；parser 由 Node 測試覆蓋 |
 | `USAGE.md` 使用說明 | **未寫** | phase.md §5 仍在；內容涵蓋開站方式、首次使用流程、mastery 解釋、備份 |
 | Gemini Dark / Gemini Light 的視覺細節 | 只切過、未截圖審閱 | 對比度與版面未逐頁檢查；Claude / Swiss 有截圖證據 |
 | bundle 匯入的端到端點擊 | **未測** | 轉換與寫入有 Node 測試；瀏覽器選檔未實跑 |
@@ -135,8 +142,12 @@ samples/demo.jsonl         9 題示範（含 short）
 ## 6. 誠實聲明
 
 - 所有「可用功能」都跑過 UI 或 Node 測試，但**沒有做過長時間、大量資料的壓力測試**。
+- 本輪（P7.1）**沒有**在瀏覽器實際操作匯入流程：瀏覽器工具回報 toolhost 不支援，
+  兩次嘗試皆失敗。parser 的修復行為由 39 個 Node 測試驗證，但「匯入結果卡片顯示」與
+  「貼上壞格式後 UI 反應」需你手動確認一次。
 - 測試瀏覽器曾快取舊版 `llm-prompt.js`（載入時報 `TypeError`），已用 `?v=20261228` 破除；
   若你在別的瀏覽器看到同名錯誤，請強制重新整理（Ctrl/Cmd + Shift + R）確認拿到新版。
+  `parser.js` 同樣加了 `?v=20261228`。
 - Gemini Dark / Light 只確認可切換，未逐頁檢查對比；Claude / Swiss 有截圖。
 - bundle 的選檔上傳、多分頁 banner、quota 爆掉這三件事沒有實際點擊驗證。
 - 未設 remote，GitHub Pages 尚未真的部署過。
