@@ -52,7 +52,7 @@
 | **P3a** | 抽題引擎 | 範圍選擇 + N/A 隊列 + 加權抽題 + 狀態機（純邏輯） | ✅ 完成 |
 | **P3b** | MC 測驗 | 答題畫面、紅綠回饋、逐項解釋、統計寫回 + focus mode | ✅ 完成 |
 | **P4** | Short 題與儀表板 | 自評 O/X、Topic 進度、mastery 分佈 | ✅ 完成 |
-| **P5** | 題目維護 | 編輯題目、手動合併 Topic、範圍重置 | ⏳ 待做 |
+| **P5** | 題目維護 | 編輯題目、手動合併 Topic、範圍重置 | ✅ 完成 |
 | **P6** | 匯出與韌性 | JSONL/JSON bundle 匯出匯入、quota 處理、收尾 | ⏳ 待做 |
 | **P7** | 主題切換（最終、優先度最低） | CSS tokens 化 + 5 套主題（neon / Claude / Gemini 深 / Gemini 淺 / Swiss）+ 記住偏好 | ⏳ 待做 |
 
@@ -193,10 +193,18 @@
 
 **目標**：讓使用者修正 LLM 產生的題目與分類。
 
+**狀態**：✅ 完成
+
 **交付**
-- 編輯題目 modal：改 `prompt/options/explanations/answer/tag`，**保留 `appear` 與 `correct`**，提供「重設完成度」勾選（重設 `mastery/streak/hasEverCorrect`）。
-- 手動合併 Topic：來源 Topic → 目標 Topic，題目重新歸屬、來源 topic 刪除。
-- Scoped Reset：按 Lecture / Topic 清除完成度（保留 `appear/correct`）。
+- 編輯題目 modal（題庫頁每列「編輯」）：改 `prompt/options/explanations/answer/tag/type`，**保留 `appear` 與 `correct`**，勾選「同時重設完成度」才清 `mastery/streak/hasEverCorrect`。
+- 手動合併 Topic（設定頁）：來源 Topic → 目標 Topic，題目重新歸屬、來源 topic 刪除。
+- Scoped Reset（設定頁）：按「全部 / Lecture / Topic」清除完成度（保留 `appear/correct`）。
+
+**實作備註**
+- 編輯器可切換 MC ↔ Short；MC 限制 4–5 個選項、radio 指定正確答案、每項各自解釋。
+- 改 tag 時以 `normKey` 重新比對：`lectureTopicId` 直接命中 > 唯一 topic 名命中 > 其餘落到該 lecture 的 `no tag`（不存在則自動建立）。
+- 合併與重設都走單次 `putMany` 批次寫入（`MC.db.saveQuestions`），完成後重新載入 course 資料再重繪。
+- 設定頁新增 P6（備份/匯出）與 P7（主題切換）佔位卡，明確標示尚未實作。
 
 **驗收**
 1. 編輯後 `appear/correct` 不變；勾選重設後 `mastery` 回到 `0`。
