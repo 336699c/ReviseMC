@@ -1,8 +1,8 @@
 # PROGRESS — 進度記錄
 
 - 記錄時間：2026-12-28
-- 目前狀態：**P0–P7 完成並提交；P7.1 驗收後修訂（prompt 約定 + JSONL 容錯）已完成**
-- 站台狀態：可運行；本輪瀏覽器工具不可用，UI 未實測（parser 由 39 個 Node 測試覆蓋）
+- 目前狀態：**P0–P7 完成並提交；P7.1（prompt 約定 / JSONL 容錯）與 P7.2（選項洗牌）已完成**
+- 站台狀態：可運行；瀏覽器工具連續三次不可用，P7.1 / P7.2 的 UI 未實測（核心邏輯由 48 個 Node 測試覆蓋）
 - 分支：`master`（**仍未設定 git remote**，未推上 GitHub）
 
 ---
@@ -22,6 +22,7 @@
 | P6 | JSONL / bundle 匯出、bundle 還原、quota 與多分頁韌性 | `e185ae2` |
 | P7 | 五套主題切換（token 化 + localStorage）+ 匯入頁「複製 LLM 出題 Prompt」+ `docs/import-format.md` | `1037d9f` |
 | P7.1 | 出題 prompt 改為預設英文 / 5 選項；JSONL 容錯（字串真換行、黏行、fence、陣列、尾隨逗號） | `67ce29d` |
+| P7.2 | Prompt 要求「似是而非」的干擾項；focus mode 選項每次呈現重新洗牌（映射抽成 `quiz-presenter.js`） | `8eae5fa`、`a4a94ac` |
 
 （`dd15aac` / `055f439` / `eac8196` / `828645e` 為文件更新）
 
@@ -46,13 +47,19 @@
     - markdown fence、JSON 陣列包裹、尾隨逗號 → 自動處理
     - 字串內的 `{` / `}` 不會被誤判；未閉合物件只隔離起始行
     - 匯入結果多一張「自動修復」卡
+12. **選項洗牌**（P7.2）：每次呈現 MC 題都重新洗牌顯示順序，存檔的 `options/answer` 不變；
+    字母、紅綠標示、逐項解釋與「正確答案是 X」都依顯示順序重排。
+    映射在 `src/core/quiz-presenter.js`，practice.js 只負責 DOM。
 
 ### 測試狀態
 
-- `node --test` → **39 tests passed**（parser 16、mastery 8、scheduler 6、exporter 6、db-memory 2）。
-- 本輪（P7.1）瀏覽器工具回報 `Toolhost does not support remote browser owner isolation`，
-  因此 UI 未實際操作；parser 行為由 Node 測試覆蓋（含真實案例：fence + 字串真換行 + 第二個物件黏在同一行）。
-- P7 之前的瀏覽器實測紀錄：主題切換（Claude 背景 `rgb(250,249,245)`、reload 記憶）、
+- `node --test` → **48 tests passed**
+  （parser 17、mastery 8、scheduler 6、exporter 6、db-memory 2、util 4、quiz-presenter 5）。
+- P7.1 / P7.2 的瀏覽器驗證 **沒有完成**：三次呼叫瀏覽器子代理都回報
+  `Toolhost does not support remote browser owner isolation`。
+  因此「貼壞格式後 UI 顯示」與「洗牌後畫面」需要你手動確認一次；
+  洗牌的映射（顯示位置 ↔ 原始索引 ↔ 正確答案）由 9 個 Node 測試鎖住。
+- 先前瀏覽器實測紀錄：主題切換（Claude 背景 `rgb(250,249,245)`、reload 記憶）、
   Swiss 直角、Prompt toast 插入 `#toast-root`、四頁 smoke test、console 全空。
 
 ---
@@ -61,7 +68,7 @@
 
 | 項目 | 狀態 | 備註 |
 | --- | --- | --- |
-| P7.1 的 UI（自動修復卡、壞格式匯入） | **未實測** | 本輪瀏覽器工具不可用；parser 由 Node 測試覆蓋 |
+| P7.1 / P7.2 的 UI（自動修復卡、壞格式匯入、洗牌畫面） | **未實測** | 瀏覽器工具不可用；核心邏輯由 Node 測試覆蓋 |
 | `USAGE.md` 使用說明 | **未寫** | phase.md §5 仍在；內容涵蓋開站方式、首次使用流程、mastery 解釋、備份 |
 | Gemini Dark / Gemini Light 的視覺細節 | 只切過、未截圖審閱 | 對比度與版面未逐頁檢查；Claude / Swiss 有截圖證據 |
 | bundle 匯入的端到端點擊 | **未測** | 轉換與寫入有 Node 測試；瀏覽器選檔未實跑 |
@@ -142,9 +149,9 @@ samples/demo.jsonl         9 題示範（含 short）
 ## 6. 誠實聲明
 
 - 所有「可用功能」都跑過 UI 或 Node 測試，但**沒有做過長時間、大量資料的壓力測試**。
-- 本輪（P7.1）**沒有**在瀏覽器實際操作匯入流程：瀏覽器工具回報 toolhost 不支援，
-  兩次嘗試皆失敗。parser 的修復行為由 39 個 Node 測試驗證，但「匯入結果卡片顯示」與
-  「貼上壞格式後 UI 反應」需你手動確認一次。
+- 本輪（P7.1 / P7.2）**沒有**在瀏覽器實際操作：瀏覽器工具連續三次回報 toolhost 不支援。
+  parser 修復、選項洗牌映射由 48 個 Node 測試驗證，但「匯入結果卡片」、「洗牌後的畫面」
+  需你手動確認一次（重點：答錯時紅綠標示與解釋是否對應同一個選項）。
 - 測試瀏覽器曾快取舊版 `llm-prompt.js`（載入時報 `TypeError`），已用 `?v=20261228` 破除；
   若你在別的瀏覽器看到同名錯誤，請強制重新整理（Ctrl/Cmd + Shift + R）確認拿到新版。
   `parser.js` 同樣加了 `?v=20261228`。
