@@ -4,6 +4,8 @@
   var MC = root.MC;
   var dom = MC.dom;
   var h = dom.h;
+  var util = MC.util;
+  var mastery = MC.mastery;
 
   MC.views = MC.views || {};
 
@@ -218,6 +220,189 @@
     ]);
   }
 
+  function topicOptions(topics) {
+    return topics.map(function (topic) {
+      return h('option', {
+        value: topic.id,
+        text: topic.lectureTopicId + ' · ' + topic.displayName + '（Lecture ' + topic.lecture + '）'
+      });
+    });
+  }
+
+  function mergeSection(ctx) {
+    var state = ctx.state;
+    var topics = state.topics.slice().sort(function (a, b) {
+      var byLecture = util.compareLecture(a.lecture, b.lecture);
+      if (byLecture) return byLecture;
+      return util.compareTopicId(a.lectureTopicId, b.lectureTopicId);
+    });
+
+    if (topics.length < 2) {
+      return h('div', { class: 'field' }, [
+        h('label', { text: '合併 Topic' }),
+        h('p', { class: 'small muted', text: '至少需要兩個 Topic 才能合併（目前 ' + topics.length + ' 個）。' })
+      ]);
+    }
+
+    var byId = {};
+    topics.forEach(function (topic) { byId[topic.id] = topic; });
+
+    var sourceSel = h('select', { class: 'select' }, topicOptions(topics));
+    var targetSel = h('select', { class: 'select' }, topicOptions(topics));
+    targetSel.value = topics[1].id;
+
+    function run() {
+      var source = byId[sourceSel.value];
+      var target = byId[targetSel.value];
+      if (!source || !target) return;
+      if (source.id === target.id) {
+        dom.toast('來源與目標不可相同', 'bad');
+        return;
+      }
+
+      var affected = state.questions.filter(function (q) { return q.topicId === source.id; });
+
+      dom.confirmDialog({
+        title: '合併 Topic',
+        message: '把「' + source.lectureTopicId + ' · ' + source.displayName + '」的 ' + affected.length +
+          ' 題移到「' + target.lectureTopicId + ' · ' + target.displayName + '」，並刪除來源 Topic。',
+        confirmLabel: '合併'
+      }).then(function (ok) {
+        if (!ok) return null;
+        var updates = affected.map(function (q) {
+          q.topicId = target.id;
+          q.topicLectureId = target.lectureTopicId;
+          q.topicName = target.displayName;
+          q.lecture = target.lecture;
+          q.updatedAt = Date.now();
+          return q;
+        });
+
+        return MC.db.saveQuestions(updates).then(function () {
+          return MC.db.deleteTopic(source.id);
+        }).then(function () {
+          dom.toast('已合併 ' + affected.length + ' 題', 'ok');
+          return ctx.app.reloadCourses();
+        }).then(function () {
+          ctx.refresh();
+        });
+      }).catch(function (err) {
+        dom.toast('合併失敗：' + (err.message || err), 'bad');
+      });
+    }
+
+    return h('div', { class: 'field' }, [
+      h('label', { text: '合併 Topic' }),
+      h('div', { class: 'row' }, [
+        h('span', { class: 'small muted', text: '來源' }),
+        sourceSel,
+        h('span', { class: 'small muted', text: '→ 目標' }),
+        targetSel,
+        h('button', {
+          type: 'button', class: 'btn btn-sm btn-primary', text: '合併', onclick: run
+        })
+      ]),
+      h('span', { class: 'help', text: '題目會改歸目標 Topic，來源 Topic 被刪除；完成度與作答紀錄保留。' })
+    ]);
+  }
+
+  function resetSection(ctx) {
+    var state = ctx.state;
+    var groups = MC.group.byLecture(state.questions);
+
+    var scopeSel = h('select', { class: 'select' }, [
+      h('option', { value: 'all', text: '全部題目（' + state.questions.length + ' 題）' })
+    ]);
+
+    groups.forEach(function (group) {
+      scopeSel.appendChild(h('option', {
+        value: 'lecture:' + group.lecture,
+        text: 'Lecture ' + group.lecture + '（' + group.count + ' 題）'
+      }));
+      group.topicList.forEach(function (topic) {
+        var option = h('option', {
+          value: 'topic:' + topic.key,
+          text: '　└ ' + topic.label + ' · ' + topic.name + '（' + topic.items.length + ' 題）'
+        });
+        scopeSel.appendChild(option);
+      });
+    });
+
+    function targets() {
+      var value = scopeSel.value;
+      if (value === 'all') return state.questions.slice();
+
+      if (value.indexOf('lecture:') === 0) {
+        var lecture = value.slice('lecture:'.length);
+        return state.questions.filter(function (q) { return String(q.lecture) === lecture; });
+      }
+
+      var topicKey = value.slice('topic:'.length);
+      return state.questions.filter(function (q) {
+        return (q.topicId || (q.lecture + '|' + q.topicLectureId)) === topicKey;
+      });
+    }
+
+    function run() {
+      var list = targets();
+      if (!list.length) {
+        dom.toast('這個範圍沒有題目', 'bad');
+        return;
+      }
+
+      dom.confirmDialog({
+        title: '重設完成度',
+        message: '將 ' + list.length + ' 題的 streak / hasEverCorrect / mastery 重設；appear 與 correct 會保留。',
+        confirmLabel: '重設',
+        danger: true
+      }).then(function (ok) {
+        if (!ok) return null;
+        var updates = list.map(function (q) {
+          Object.assign(q, mastery.resetProgress(q));
+          q.updatedAt = Date.now();
+          return q;
+        });
+
+        return MC.db.saveQuestions(updates).then(function () {
+          dom.toast('已重設 ' + updates.length + ' 題', 'ok');
+          return ctx.app.reloadCourses();
+        }).then(function () {
+          ctx.refresh();
+        });
+      }).catch(function (err) {
+        dom.toast('重設失敗：' + (err.message || err), 'bad');
+      });
+    }
+
+    return h('div', { class: 'field' }, [
+      h('label', { text: 'Scoped reset' }),
+      h('div', { class: 'row' }, [
+        h('span', { class: 'small muted', text: '範圍' }),
+        scopeSel,
+        h('button', {
+          type: 'button', class: 'btn btn-sm btn-danger', text: '重設完成度', onclick: run
+        })
+      ]),
+      h('span', { class: 'help', text: '只影響所選範圍；重設後 mastery 回到 0%（未作答的題目仍是 N/A）。' })
+    ]);
+  }
+
+  function maintenancePanel(ctx) {
+    var head = h('div', { class: 'panel-head' }, [h('h3', { text: '分類維護與重置' })]);
+
+    if (!ctx.state.questions.length) {
+      return h('section', { class: 'panel' }, [
+        head,
+        h('p', { class: 'small muted', text: '匯入題目後，這裡可以合併 Topic 或按範圍重設完成度。' })
+      ]);
+    }
+
+    return h('section', { class: 'panel' }, [
+      head,
+      h('div', { class: 'stack', style: { gap: '18px' } }, [mergeSection(ctx), resetSection(ctx)])
+    ]);
+  }
+
   MC.views.settings = {
     render: function (host, ctx) {
       dom.clear(host);
@@ -232,12 +417,20 @@
         coursesPanel(ctx),
         courseDataPanel(ctx),
         quarantinePanel(ctx),
+        maintenancePanel(ctx),
         dom.placeholderPanel({
-          id: 'settings-maintenance',
-          phase: 'P5',
-          title: '分類維護與重置',
-          desc: 'Topic 合併、Scoped reset（保留 appear / correct）。',
-          items: ['手動合併 Topic', '按 Lecture / Topic 重置完成度']
+          id: 'settings-backup',
+          phase: 'P6',
+          title: '備份與匯出',
+          desc: '匯出單一 course 的 JSONL 題庫與含統計的 JSON bundle；也可從 bundle 還原。',
+          items: ['匯出題庫 JSONL', '匯出 / 匯入 JSON bundle', 'quota 不足時的提示與一鍵下載']
+        }),
+        dom.placeholderPanel({
+          id: 'settings-theme',
+          phase: 'P7',
+          title: '主題切換',
+          desc: 'CSS token 化後提供 neon / Claude / Gemini 深 / Gemini 淺 / Swiss 五套主題，並記住選擇。',
+          items: ['主題選擇器', '偏好記憶（localStorage）', '每套主題的對比與可讀性檢查']
         })
       ]);
 

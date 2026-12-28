@@ -680,6 +680,23 @@ body.focus-mode .view { max-width: none; padding: 0; }
 .progress-lecture .table th:last-child,
 .progress-lecture .table td:last-child { padding-right: 18px; }
 
+/* ---------- question editor ---------- */
+
+.editor-options { display: flex; flex-direction: column; gap: 8px; }
+
+.opt-edit {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: center;
+  gap: 8px;
+}
+.opt-edit input[type="radio"] { accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+
+@media (max-width: 640px) {
+  .opt-edit { grid-template-columns: 20px minmax(0, 1fr); }
+  .opt-edit input[type="text"]:last-child { grid-column: 2; }
+}
+
 @media (max-width: 860px) {
   .focus-sidebar {
     position: fixed;

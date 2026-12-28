@@ -6,7 +6,7 @@
 > 所有未完成功能以佔位卡片（`data-placeholder` + phase 標籤）預留，不出現死連結或白畫面。
 
 - 最後更新：2026-12-28
-- 目前進度：**Phase 4 完成並提交；Phase 5 未開始**（詳見下方狀態表與 `PROGRESS.md`）
+- 目前進度：**Phase 5 完成並提交；Phase 6 未開始**（詳見下方狀態表與 `PROGRESS.md`）
 
 ---
 

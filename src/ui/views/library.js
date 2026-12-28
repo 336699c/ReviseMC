@@ -29,7 +29,7 @@
     return MC.group.byLecture(questions);
   }
 
-  function questionRow(q) {
+  function questionRow(q, ctx) {
     return h('tr', null, [
       h('td', { class: 'mono tiny dim', style: { whiteSpace: 'nowrap', verticalAlign: 'top' }, text: q.questionId }),
       h('td', null, [
@@ -37,11 +37,20 @@
         q.type === 'short' ? h('span', { class: 'badge', style: { marginTop: '4px' }, text: 'short' }) : null
       ]),
       h('td', { class: 'num' }, h('span', { class: masteryClass(q.mastery), text: masteryLabel(q.mastery) })),
-      h('td', { class: 'num tiny dim', text: (q.correct | 0) + ' / ' + (q.appear | 0) })
+      h('td', { class: 'num tiny dim', text: (q.correct | 0) + ' / ' + (q.appear | 0) }),
+      h('td', { style: { textAlign: 'right', whiteSpace: 'nowrap' } }, [
+        h('button', {
+          type: 'button', class: 'btn btn-sm btn-ghost', text: '編輯',
+          onclick: function () {
+            if (MC.questionEditor) MC.questionEditor.open(ctx, q);
+            else dom.toast('編輯器尚未載入', 'bad');
+          }
+        })
+      ])
     ]);
   }
 
-  function renderLecture(group) {
+  function renderLecture(group, ctx) {
     var children = [
       h('div', { class: 'lib-lecture-head' }, [
         h('h3', { text: 'Lecture ' + group.lecture }),
@@ -56,7 +65,7 @@
         h('span', { class: 'hint', style: { marginLeft: 'auto' }, text: topic.items.length + ' 題' })
       ]));
       children.push(h('table', { class: 'table' }, [
-        h('tbody', null, topic.items.map(questionRow))
+        h('tbody', null, topic.items.map(function (q) { return questionRow(q, ctx); }))
       ]));
     });
 
@@ -152,7 +161,7 @@
         }
 
         groupQuestions(items).forEach(function (group) {
-          listHost.appendChild(renderLecture(group));
+          listHost.appendChild(renderLecture(group, ctx));
         });
       }
 

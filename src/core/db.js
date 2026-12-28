@@ -373,6 +373,7 @@
   function getQuarantine(courseId) { return backend.getAllByCourse('quarantine', courseId); }
 
   function saveQuestion(question) { return backend.put('questions', question); }
+  function saveQuestions(questions) { return backend.putMany('questions', questions); }
   function saveTopics(topics) { return backend.putMany('topics', topics); }
   function deleteTopic(topicId) { return backend.remove('topics', topicId); }
   function clearQuarantine(courseId) { return backend.deleteByCourse('quarantine', courseId); }
@@ -433,6 +434,7 @@
     getQuestions: getQuestions,
     getQuarantine: getQuarantine,
     saveQuestion: saveQuestion,
+    saveQuestions: saveQuestions,
     saveTopics: saveTopics,
     deleteTopic: deleteTopic,
     clearQuarantine: clearQuarantine,
