@@ -28,9 +28,18 @@
         dom.statCard('入庫題目', out.written),
         dom.statCard('新增 Topic', summary.newTopics),
         dom.statCard('隔離行', summary.quarantine),
-        dom.statCard('Header', summary.headers)
+        dom.statCard('Header', summary.headers),
+        dom.statCard('自動修復', summary.repaired || 0)
       ])
     ];
+
+    if (summary.repaired) {
+      body.push(h('p', {
+        class: 'small',
+        style: { marginTop: '8px', color: 'var(--warn)' },
+        text: '其中 ' + summary.repaired + ' 個物件的格式有問題（例如字串內真正的換行、尾隨逗號），已自動修復後入庫。'
+      }));
+    }
 
     if (out.parsed.newTopics.length) {
       body.push(h('div', { class: 'field' }, [

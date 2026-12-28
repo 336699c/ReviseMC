@@ -171,3 +171,107 @@ test('註解行與空行被忽略，不進 quarantine', () => {
   assert.strictEqual(res.summary.commentLines, 2);
   assert.strictEqual(res.summary.blankLines, 2);
 });
+
+/* ---------- 容錯：LLM 常見的壞格式 ---------- */
+
+test('字串內真正的換行：自動 escape 並修復', () => {
+  const text = [
+    '{"type":"header","lecture":"5","topics":["Deadlock"]}',
+    '{"tag":"5a","q":"line one',
+    'line two","options":["A","B","C","D"],"explanations":["a","b","c","d"],"answer":0}'
+  ].join('\n');
+
+  const res = parser.parse(text, { courseId: 'c1' });
+
+  assert.strictEqual(res.questions.length, 1);
+  assert.strictEqual(res.quarantine.length, 0);
+  assert.strictEqual(res.summary.repaired, 1);
+  assert.strictEqual(res.questions[0].prompt, 'line one\nline two');
+});
+
+test('多個物件黏在同一行（}{ 與 },{）也能拆開', () => {
+  const text = JSON.stringify({ type: 'header', lecture: '5', topics: ['A'] }) +
+    JSON.stringify(mc({ q: 'Q1' })) + ',' +
+    JSON.stringify(mc({ q: 'Q2', answer: 2 }));
+
+  const res = parser.parse(text, { courseId: 'c1' });
+
+  assert.strictEqual(res.questions.length, 2);
+  assert.deepStrictEqual(res.questions.map((q) => q.prompt), ['Q1', 'Q2']);
+  assert.strictEqual(res.quarantine.length, 0);
+});
+
+test('markdown code fence 會被剝除', () => {
+  const text = ['```json', JSON.stringify({ type: 'header', lecture: '5', topics: ['A'] }), JSON.stringify(mc({})), '```'].join('\n');
+  const res = parser.parse(text, { courseId: 'c1' });
+
+  assert.strictEqual(res.questions.length, 1);
+  assert.strictEqual(res.quarantine.length, 0);
+});
+
+test('題目字串內含 { 與 } 不會被誤切', () => {
+  const q = mc({ q: 'What does {x} mean in {a,b}?', options: ['{a}', 'b', 'c', 'd'] });
+  const text = lines([
+    { type: 'header', lecture: '5', topics: ['A'] },
+    q
+  ]);
+
+  const res = parser.parse(text, { courseId: 'c1' });
+
+  assert.strictEqual(res.questions.length, 1);
+  assert.strictEqual(res.questions[0].prompt, 'What does {x} mean in {a,b}?');
+  assert.strictEqual(res.questions[0].options[0], '{a}');
+  assert.strictEqual(res.quarantine.length, 0);
+});
+
+test('JSON 陣列包裹 + 前面一句話：題目照收，雜訊進隔離', () => {
+  const text = 'Here are the questions:\n[' +
+    JSON.stringify(mc({ q: 'Q1' })) + ',' + JSON.stringify(mc({ q: 'Q2' })) + ']';
+
+  const res = parser.parse(text, { courseId: 'c1' });
+
+  assert.strictEqual(res.questions.length, 2);
+  assert.deepStrictEqual(res.questions.map((q) => q.prompt), ['Q1', 'Q2']);
+  assert.strictEqual(res.quarantine.length, 1);
+  assert.strictEqual(res.quarantine[0].lineNo, 1);
+});
+
+test('尾隨逗號與字串換行同時出現也能修復', () => {
+  const text = '{"tag":"5a","q":"first\nsecond","options":["A","B","C","D","E"],"explanations":["1","2","3","4","5"],"answer":4,}';
+  const res = parser.parse(text, { courseId: 'c1' });
+
+  assert.strictEqual(res.questions.length, 1);
+  assert.strictEqual(res.questions[0].prompt, 'first\nsecond');
+  assert.strictEqual(res.questions[0].answer, 4);
+  assert.strictEqual(res.quarantine.length, 0);
+  assert.strictEqual(res.summary.repaired, 1);
+});
+
+test('未閉合的物件只隔離自己，不吞掉後面的好題目', () => {
+  const text = '{"tag":"5a","q":"never closed"' + '\n' + lines([mc({ q: 'Q1' }), mc({ q: 'Q2' })]);
+  const res = parser.parse(text, { courseId: 'c1' });
+
+  assert.strictEqual(res.questions.length, 2);
+  assert.strictEqual(res.quarantine.length, 1);
+  assert.strictEqual(res.quarantine[0].lineNo, 1);
+  assert.ok(res.quarantine[0].reason.indexOf('未閉合') >= 0);
+});
+
+test('fence + 字串真換行 + 第二個物件黏在同一行（真實案例）', () => {
+  const first = '{"tag":"9a","q":"What is RAID?\nIt combines disks.","options":["A","B","C","D","E"],"explanations":["a","b","c","d","e"],"answer":2}';
+  const second = JSON.stringify(mc({ q: 'Second?', options: ['A', 'B', 'C', 'D', 'E'], explanations: ['a', 'b', 'c', 'd', 'e'], answer: 0 }));
+  const text = [
+    '```json',
+    '{"type":"header","lecture":"9","topics":["Fault Tolerance"]}',
+    first + second,
+    '```'
+  ].join('\n');
+
+  const res = parser.parse(text, { courseId: 'c1' });
+
+  assert.strictEqual(res.questions.length, 2);
+  assert.strictEqual(res.quarantine.length, 0);
+  assert.strictEqual(res.summary.repaired, 1);
+  assert.strictEqual(res.questions[0].prompt, 'What is RAID?\nIt combines disks.');
+  assert.strictEqual(res.questions[1].prompt, 'Second?');
+});

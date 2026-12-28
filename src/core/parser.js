@@ -300,20 +300,200 @@
     };
   }
 
+  /* ---------------- 容錯：把 LLM 常見的壞格式救回來 ----------------
+   *
+   *  LLM 常犯的錯：
+   *   1. 字串裡直接換行（忘了寫 \n）→ 整個 JSON 壞掉
+   *   2. 多個物件黏在同一行（`}{` 或 `},{`），沒有換行分隔
+   *   3. 用 ```json 包起來
+   *   4. 前面加一句「Here are the questions:」
+   *   5. 用 JSON 陣列包住所有題目
+   *
+   *  這裡的做法：先逐行用 JSON.parse（快、行號準），失敗時從該行開始做
+   *  「尊重字串」的括號掃描，抓出完整物件；字串內真正的換行會被 escape。
+   *  `{` / `}` 出現在字串內容裡不會被誤判，因為掃描器會跳過字串。
+   */
+
+  function normalizeText(text) {
+    var raw = String(text === null || text === undefined ? '' : text);
+    if (raw.charCodeAt(0) === 0xfeff) raw = raw.slice(1);
+    raw = raw.replace(/\r\n?/g, '\n');
+
+    /* 去掉 markdown code fence 的標記行（``` 或 ```json） */
+    return raw.split('\n').filter(function (line) {
+      return line.trim().indexOf('```') !== 0;
+    }).join('\n');
+  }
+
+  /* 把字串內真正的換行 / tab / 控制字元轉成 escape，並移除結尾多餘的逗號 */
+  function sanitizeJson(text) {
+    var out = '';
+    var inString = false;
+    var escaped = false;
+
+    for (var i = 0; i < text.length; i += 1) {
+      var ch = text.charAt(i);
+
+      if (inString) {
+        if (escaped) {
+          out += ch;
+          escaped = false;
+          continue;
+        }
+        if (ch === '\\') {
+          out += ch;
+          escaped = true;
+          continue;
+        }
+        if (ch === '"') {
+          inString = false;
+          out += ch;
+          continue;
+        }
+        if (ch === '\n') { out += '\\n'; continue; }
+        if (ch === '\t') { out += '\\t'; continue; }
+        if (ch.charCodeAt(0) < 0x20) {
+          out += '\\u' + ('000' + ch.charCodeAt(0).toString(16)).slice(-4);
+          continue;
+        }
+        out += ch;
+        continue;
+      }
+
+      if (ch === '"') {
+        inString = true;
+        out += ch;
+        continue;
+      }
+
+      if (ch === ',') {
+        var j = i + 1;
+        while (j < text.length && /\s/.test(text.charAt(j))) j += 1;
+        var next = text.charAt(j);
+        if (next === '}' || next === ']') continue;
+      }
+
+      out += ch;
+    }
+
+    return out;
+  }
+
+  function parseRecord(raw) {
+    var firstError = null;
+
+    try {
+      return { obj: JSON.parse(raw) };
+    } catch (err) {
+      firstError = err;
+    }
+
+    var fixed = sanitizeJson(raw);
+    if (fixed !== raw) {
+      try {
+        return { obj: JSON.parse(fixed), repaired: true };
+      } catch (err2) {
+        firstError = err2;
+      }
+    }
+
+    return { error: firstError ? firstError.message : 'JSON 無法解析' };
+  }
+
+  /* 從 fromIndex 起掃描，抓出同一段落中的完整 JSON 物件（字串內的 { } 會被忽略） */
+  function scanFrom(text, fromIndex) {
+    var objects = [];
+    var depth = 0;
+    var inString = false;
+    var escaped = false;
+    var start = -1;
+
+    for (var i = fromIndex; i < text.length; i += 1) {
+      var ch = text.charAt(i);
+
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (ch === '\\') escaped = true;
+        else if (ch === '"') inString = false;
+        continue;
+      }
+
+      if (ch === '"') { inString = true; continue; }
+
+      if (ch === '{') {
+        if (depth === 0) start = i;
+        depth += 1;
+        continue;
+      }
+
+      if (ch === '}') {
+        if (depth === 0) continue;
+        depth -= 1;
+        if (depth === 0 && start >= 0) {
+          objects.push({ raw: text.slice(start, i + 1), start: start });
+          start = -1;
+
+          var j = i + 1;
+          while (j < text.length && /[ \t]/.test(text.charAt(j))) j += 1;
+          var next = text.charAt(j);
+          if (next === '{' || next === '[' || next === ',' || next === ']') {
+            i = j - 1;
+            continue;
+          }
+          return { objects: objects, end: i + 1, partial: false, garbage: false };
+        }
+        continue;
+      }
+
+      if (depth === 0) {
+        if (ch === '\n') {
+          if (objects.length) return { objects: objects, end: i, partial: false, garbage: false };
+          continue;
+        }
+        if (ch === ',' || ch === '[' || ch === ']' || /[ \t]/.test(ch)) continue;
+
+        return { objects: objects, end: i, partial: false, garbage: objects.length === 0 };
+      }
+    }
+
+    if (depth > 0 && start >= 0) {
+      return { objects: objects, end: text.length, partial: true, garbage: false };
+    }
+    return { objects: objects, end: text.length, partial: false, garbage: objects.length === 0 };
+  }
+
   /* ---------------- 主流程 ---------------- */
 
   function parse(text, opts) {
     var state = createContext(opts);
-    var lines = String(text === null || text === undefined ? '' : text).split(/\r\n|\n|\r/);
+    var normalized = normalizeText(text);
+
+    var lineStarts = [0];
+    for (var p = 0; p < normalized.length; p += 1) {
+      if (normalized.charAt(p) === '\n') lineStarts.push(p + 1);
+    }
+
     var summary = {
-      totalLines: lines.length,
+      totalLines: lineStarts.length,
       blankLines: 0,
       commentLines: 0,
       headers: 0,
       questions: 0,
       quarantine: 0,
-      newTopics: 0
+      newTopics: 0,
+      repaired: 0
     };
+
+    function lineAtOffset(offset) {
+      var lo = 0;
+      var hi = lineStarts.length - 1;
+      while (lo < hi) {
+        var mid = (lo + hi + 1) >> 1;
+        if (lineStarts[mid] <= offset) lo = mid;
+        else hi = mid - 1;
+      }
+      return lo;
+    }
 
     function quarantine(lineNo, rawLine, reason) {
       state.quarantine.push({
@@ -325,43 +505,85 @@
       });
     }
 
-    lines.forEach(function (line, index) {
-      var lineNo = index + 1;
-      var trimmed = line.trim();
-
-      if (!trimmed) { summary.blankLines += 1; return; }
-      /* 容許 LLM 產生的註解行，不算錯誤 */
-      if (trimmed.charAt(0) === '#' || trimmed.slice(0, 2) === '//') {
-        summary.commentLines += 1;
-        return;
-      }
-
-      var obj;
-      try {
-        obj = JSON.parse(trimmed);
-      } catch (err) {
-        quarantine(lineNo, line, '無效 JSON：' + err.message);
-        return;
-      }
-
-      if (!isPlainObject(obj)) {
-        quarantine(lineNo, line, '每行必須是 JSON 物件');
-        return;
-      }
-
+    function handleObject(obj, lineNo, rawLine) {
       if (util.trimStr(obj.type).toLowerCase() === 'header') {
         var headerRes = applyHeader(state, obj);
-        if (!headerRes.ok) { quarantine(lineNo, line, headerRes.reason); return; }
+        if (!headerRes.ok) { quarantine(lineNo, rawLine, headerRes.reason); return; }
         summary.headers += 1;
         return;
       }
 
       var questionRes = readQuestion(state, obj);
-      if (questionRes.error) { quarantine(lineNo, line, questionRes.error); return; }
+      if (questionRes.error) { quarantine(lineNo, rawLine, questionRes.error); return; }
 
       state.questions.push(questionRes.question);
       summary.questions += 1;
-    });
+    }
+
+    var lineIndex = 0;
+    while (lineIndex < lineStarts.length) {
+      var lineStart = lineStarts[lineIndex];
+      var lineEnd = lineIndex + 1 < lineStarts.length ? lineStarts[lineIndex + 1] - 1 : normalized.length;
+      var lineText = normalized.slice(lineStart, lineEnd);
+      var trimmed = lineText.trim();
+
+      if (!trimmed) { summary.blankLines += 1; lineIndex += 1; continue; }
+
+      /* 容許 LLM 產生的註解行，不算錯誤 */
+      if (trimmed.charAt(0) === '#' || trimmed.slice(0, 2) === '//') {
+        summary.commentLines += 1;
+        lineIndex += 1;
+        continue;
+      }
+
+      var single = parseRecord(trimmed);
+
+      if (!single.error && isPlainObject(single.obj)) {
+        if (single.repaired) summary.repaired += 1;
+        handleObject(single.obj, lineIndex + 1, trimmed);
+        lineIndex += 1;
+        continue;
+      }
+
+      /* 這一行不是單一完整物件：可能是字串內真換行、多物件黏在一起、或被陣列包住 */
+      var scan = scanFrom(normalized, lineStart);
+
+      if (scan.objects.length) {
+        var parsedList = scan.objects.map(function (item) { return parseRecord(item.raw); });
+        var hasFailure = parsedList.some(function (item) { return !!item.error; });
+
+        if (!hasFailure) {
+          parsedList.forEach(function (item, index) {
+            if (item.repaired) summary.repaired += 1;
+            handleObject(item.obj, lineAtOffset(scan.objects[index].start) + 1, item.raw);
+          });
+
+          var nextLine;
+          if (scan.end >= normalized.length) {
+            nextLine = lineStarts.length;
+          } else {
+            nextLine = lineAtOffset(scan.end);
+            if (normalized.charAt(scan.end) === '\n') nextLine += 1;
+          }
+          lineIndex = Math.max(lineIndex + 1, nextLine);
+          continue;
+        }
+      }
+
+      var reason;
+      if (scan.partial) {
+        reason = 'JSON 物件未閉合（缺少 } 或字串未結束）';
+      } else if (single.error) {
+        reason = '無效 JSON：' + single.error;
+      } else if (Array.isArray(single.obj)) {
+        reason = '每行必須是 JSON 物件';
+      } else {
+        reason = '無法辨識的內容（不是 JSON 物件）';
+      }
+
+      quarantine(lineIndex + 1, trimmed, reason);
+      lineIndex += 1;
+    }
 
     summary.quarantine = state.quarantine.length;
     summary.newTopics = state.newTopics.length;
