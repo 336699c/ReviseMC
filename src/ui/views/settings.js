@@ -409,6 +409,51 @@
     ]);
   }
 
+  function themePanel(ctx) {
+    var mod = MC.theme;
+    var activeId = mod ? mod.current() : 'neon';
+    var themes = mod ? mod.THEMES : [];
+
+    var cards = themes.map(function (theme) {
+      var active = theme.id === activeId;
+
+      var card = h('button', {
+        type: 'button',
+        class: 'theme-card' + (active ? ' is-active' : ''),
+        'data-theme-option': theme.id
+      }, [
+        h('div', { class: 'theme-swatch' }, theme.swatch.map(function (color) {
+          return h('span', { style: { background: color } });
+        })),
+        h('div', { class: 'theme-meta' }, [
+          h('div', { class: 'theme-name' }, [
+            h('span', { text: theme.name }),
+            active ? h('span', { class: 'badge badge-accent', text: '目前' }) : null
+          ]),
+          h('div', { class: 'theme-desc tiny dim', text: theme.desc })
+        ])
+      ]);
+
+      card.addEventListener('click', function () {
+        if (!mod) return;
+        mod.set(theme.id);
+        dom.toast('已切換主題：' + theme.name, 'ok');
+        ctx.refresh();
+      });
+
+      return card;
+    });
+
+    return h('section', { class: 'panel' }, [
+      h('div', { class: 'panel-head' }, [
+        h('h3', { text: '主題' }),
+        h('span', { class: 'hint', text: '選擇會記在這個瀏覽器（localStorage）' })
+      ]),
+      h('div', { class: 'theme-grid' }, cards),
+      h('p', { class: 'tiny dim', style: { marginTop: '10px' }, text: '五套主題只共用同一組 CSS token；切換不影響資料。' })
+    ]);
+  }
+
   MC.views.settings = {
     render: function (host, ctx) {
       dom.clear(host);
@@ -425,13 +470,7 @@
         quarantinePanel(ctx),
         maintenancePanel(ctx),
         MC.backup ? MC.backup.panel(ctx) : null,
-        dom.placeholderPanel({
-          id: 'settings-theme',
-          phase: 'P7',
-          title: '主題切換',
-          desc: 'CSS token 化後提供 neon / Claude / Gemini 深 / Gemini 淺 / Swiss 五套主題，並記住選擇。',
-          items: ['主題選擇器', '偏好記憶（localStorage）', '每套主題的對比與可讀性檢查']
-        })
+        themePanel(ctx)
       ]);
 
       host.appendChild(stack);

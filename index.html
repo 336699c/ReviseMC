@@ -1,11 +1,19 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="neon">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>ReviseMC · 概念題自測引擎</title>
 <meta name="description" content="純前端概念題自測引擎：JSONL 題庫、IndexedDB 持久化、N/A 優先與加權抽題。" />
 <link rel="stylesheet" href="assets/css/app.css" />
+<link rel="stylesheet" href="assets/css/themes.css" />
+<script>
+  /* 先套用主題，避免載入時閃一下預設色 */
+  try {
+    var savedTheme = localStorage.getItem('reviseMC.theme');
+    if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+  } catch (err) { /* 忽略 */ }
+</script>
 </head>
 <body>
 <div class="env-banner" id="env-banner" hidden></div>
@@ -42,7 +50,7 @@
 
 <footer class="app-footer">
   <span id="footer-status">載入中…</span>
-  <span class="footer-phase" id="footer-phase">P6 · backup &amp; resilience</span>
+  <span class="footer-phase" id="footer-phase">P7 · themes</span>
 </footer>
 
 <div id="modal-root"></div>
@@ -62,6 +70,8 @@
 <script src="src/ui/practice.js"></script>
 <script src="src/ui/question-editor.js"></script>
 <script src="src/ui/backup.js"></script>
+<script src="src/core/llm-prompt.js?v=20261228"></script>
+<script src="src/ui/theme.js"></script>
 <script src="src/ui/views/quiz.js"></script>
 <script src="src/ui/views/library.js"></script>
 <script src="src/ui/views/progress.js"></script>

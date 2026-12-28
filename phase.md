@@ -6,7 +6,7 @@
 > 所有未完成功能以佔位卡片（`data-placeholder` + phase 標籤）預留，不出現死連結或白畫面。
 
 - 最後更新：2026-12-28
-- 目前進度：**Phase 6 完成並提交；Phase 7（主題切換）未開始**（詳見下方狀態表與 `PROGRESS.md`）
+- 目前進度：**P0–P7 全部完成並提交**；剩下文件（使用說明）待補（詳見狀態表與 `PROGRESS.md`）
 
 ---
 
@@ -54,7 +54,7 @@
 | **P4** | Short 題與儀表板 | 自評 O/X、Topic 進度、mastery 分佈 | ✅ 完成 |
 | **P5** | 題目維護 | 編輯題目、手動合併 Topic、範圍重置 | ✅ 完成 |
 | **P6** | 匯出與韌性 | JSONL/JSON bundle 匯出匯入、quota 處理、收尾 | ✅ 完成 |
-| **P7** | 主題切換（最終、優先度最低） | CSS tokens 化 + 5 套主題（neon / Claude / Gemini 深 / Gemini 淺 / Swiss）+ 記住偏好 | ⏳ 待做 |
+| **P7** | 主題切換（最終、優先度最低） | CSS tokens 化 + 5 套主題（neon / Claude / Gemini 深 / Gemini 淺 / Swiss）+ 記住偏好 | ✅ 完成 |
 
 ---
 
@@ -204,7 +204,7 @@
 - 編輯器可切換 MC ↔ Short；MC 限制 4–5 個選項、radio 指定正確答案、每項各自解釋。
 - 改 tag 時以 `normKey` 重新比對：`lectureTopicId` 直接命中 > 唯一 topic 名命中 > 其餘落到該 lecture 的 `no tag`（不存在則自動建立）。
 - 合併與重設都走單次 `putMany` 批次寫入（`MC.db.saveQuestions`），完成後重新載入 course 資料再重繪。
-- 設定頁新增 P6（備份/匯出）與 P7（主題切換）佔位卡，明確標示尚未實作。
+- 設定頁新增 P6（備份/匯出）與 P7（主題切換）佔位卡；兩者已在 P6 / P7 換成真實面板。
 
 **驗收**
 1. 編輯後 `appear/correct` 不變；勾選重設後 `mastery` 回到 `0`。
@@ -243,6 +243,45 @@
 **驗收**
 1. 匯出 → 清空 → 匯入，題目數與統計一致。
 2. 模擬 IDB 失敗時仍可操作（記憶體模式）並能匯出。
+
+---
+
+## P7 — 主題切換（最終）
+
+**目標**：同一份功能、同一組 DOM，換 CSS token 就能切五種視覺；偏好要記住。
+
+**狀態**：✅ 完成
+
+**交付**
+- `assets/css/themes.css`：以 `html[data-theme="..."]` 覆寫 token。
+  - `neon`（預設，定義在 `app.css` 的 `:root`）
+  - `claude`：暖白 #FAF9F5、#D97757 強調、襯線標題、無陰影、行高 1.72
+  - `gemini-dark`：Material 3 深色、#4285F4→#9B72CB→#D96570 漸層只用在重點、22px 圓角、pill 按鈕
+  - `gemini-light`：明亮版 Gemini
+  - `swiss`：Helvetica、黑 + #DA291C、零圓角零陰影、大寫小標
+- `app.css` token 化：header / sidebar / input / hover / modal / toast / track / tint / ok / bad / warn
+  的軟色與邊線全部走 `var(--*)`；新增 `--font-ui` / `--font-display` / `--line-height` / `--btn-primary` 等。
+- `src/ui/theme.js`：`MC.theme`（THEMES / current / set / init），偏好存 `localStorage['reviseMC.theme']`；
+  `index.html` 的 head 先套用一次避免閃爍。
+- 設定頁「主題」面板：5 張卡片（色票 + 名稱 + 說明 + 「目前」徽章），點擊即時切換。
+- 追加需求：**匯入頁「複製 LLM 出題 Prompt」按鈕**
+  - Prompt 原文在 `src/core/llm-prompt.js`，與 `docs/import-format.md` §6 一致。
+  - 點擊 → `navigator.clipboard.writeText`（失敗退回 `execCommand`）→ toast「已複製出題 Prompt，貼給 LLM 即可」；
+    兩者都失敗才開「手動複製出題 Prompt」modal（textarea 已全選）。
+  - 不做任何跳轉。
+- 文件：`docs/import-format.md`（格式、alias、驗證 / 隔離對照、完整 prompt、範例、FAQ）。
+
+**實作備註**
+- 主題差異全部靠 token；只有 swiss / gemini 的圓角與 swiss 的大寫小標用少量
+  `html[data-theme="..."] .component` 覆寫，不影響其他主題。
+- `llm-prompt.js` 以 `?v=20261228` 載入：舊版在載入時取用 `MC.dom` 會報錯，
+  版本查詢參數可強制重新抓取，避免使用者被舊快取卡住。
+- 全站只用系統字體堆疊，不加外部字體請求，確保離線與 GitHub Pages 正常。
+
+**驗收**
+1. 五套主題皆可切換，重新載入後仍記得（localStorage）。
+2. 切換不影響資料與任何功能。
+3. console 無錯誤；Prompt 按鈕能複製（或提供手動複製）。
 
 ---
 
@@ -295,16 +334,12 @@ python -m http.server 8000   # 然後開 http://localhost:8000
 
 > 這些不急，但成品交付前必須完成；優先度低於 P6，可與 P7 主題切換並行。
 
-1. **使用說明書**：一份 `USAGE.md`（或 `docs/usage.md`），涵蓋
+1. **使用說明書**（待補）：一份 `USAGE.md`（或 `docs/usage.md`），涵蓋
    - 如何開站（本機靜態伺服器 / GitHub Pages）、IndexedDB 與記憶體模式的差別；
    - 第一次使用流程：建立 Course → 匯入 JSONL → 選範圍 → 練習 → 看進度；
    - 完成度（mastery）六個狀態與權重的白話解釋；
    - 匯出／備份與換裝置的做法。
-2. **題目導入格式文件**：`docs/import-format.md`
-   - JSONL 逐行格式、header 行、alias 表、4/5 選項與 explanations 等長等驗證規則；
-   - Quarantine 的意義與常見錯誤訊息對照；
-   - 一份**可直接貼給 ChatGPT 的 prompt 範本**：要求它由 PPT/講義逐頁產生 header + 題目行，
-     嚴格輸出 JSONL（單行一個物件、不要 markdown code fence、explanations 與 options 等長、
-     tag 使用 lecture-id 或 topic 名），並附「輸出前自我檢查」清單。
-   - 至少附一個完整可用的範例（可引用 `samples/demo.jsonl`）。
-3. **主題切換（P7）** 也屬遠期 polish，需在文件補上「主題如何選擇與記憶」。
+2. **題目導入格式文件**：✅ 已完成 → `docs/import-format.md`
+   - 格式、alias 表、驗證規則、Quarantine 對照、可直接貼給 ChatGPT 的 prompt、範例與 FAQ；
+   - App 內「複製 LLM 出題 Prompt」按鈕與文件 §6 同步。
+3. **主題切換（P7）**：✅ 已完成，文件可再補「主題如何選擇與記憶」。

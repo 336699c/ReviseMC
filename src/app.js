@@ -6,8 +6,8 @@
   var h = dom.h;
 
   var App = {
-    phase: 'P6',
-    phaseLabel: 'backup & resilience',
+    phase: 'P7',
+    phaseLabel: 'themes',
 
     state: {
       ready: false,

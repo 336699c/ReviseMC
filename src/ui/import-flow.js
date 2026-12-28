@@ -93,11 +93,28 @@
             type: 'button', class: 'btn btn-ghost btn-sm', text: '選擇檔案…',
             onclick: function () { fileInput.click(); }
           }),
-          h('span', { class: 'tiny dim', text: '支援 .jsonl / .json / .txt' }),
-          fileInput
+          h('button', {
+            type: 'button', class: 'btn btn-sm', text: '複製 LLM 出題 Prompt',
+            onclick: function () {
+              if (!MC.llmPrompt) {
+                dom.toast('Prompt 模組尚未載入', 'bad');
+                return;
+              }
+              MC.llmPrompt.copy().then(function (ok) {
+                if (ok) dom.toast('已複製出題 Prompt，貼給 LLM 即可', 'ok');
+                else MC.llmPrompt.showManual();
+              });
+            }
+          }),
+          h('span', { class: 'tiny dim', text: '支援 .jsonl / .json / .txt' })
         ]),
         status,
-        textarea
+        textarea,
+        h('p', {
+          class: 'tiny dim',
+          text: 'Prompt 會要求 LLM 輸出 header + MC / Short 題目行；格式說明見 docs/import-format.md。'
+        }),
+        fileInput
       ],
       actions: [
         { label: '取消' },

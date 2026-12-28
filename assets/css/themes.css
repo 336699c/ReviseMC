@@ -1,0 +1,336 @@
+/* ============================================================
+   ReviseMC — themes.css
+   每套主題只覆寫 token（顏色 / 字體 / 行高 / 圓角），必要時補少量結構微調。
+   預設（neon）定義在 app.css 的 :root；這裡只放其他主題。
+   ============================================================ */
+
+/* ---------- Claude：Warm Minimalism / Editorial Serif ---------- */
+
+html[data-theme="claude"] {
+  --bg: #faf9f5;
+  --bg-grad: none;
+  --header-bg: rgba(250, 249, 245, .88);
+  --sidebar-bg: #f4f3ee;
+  --surface: #faf9f5;
+  --surface-2: #f4f3ee;
+  --surface-3: #eceae3;
+  --input-bg: #ffffff;
+  --hover-bg: #eceae3;
+  --border: #e5e2d9;
+  --border-strong: #d8d4c8;
+  --border-hover: #c9c4b4;
+  --text: #1f1e1d;
+  --muted: #6b6963;
+  --dim: #8c8880;
+
+  --accent: #c15f3c;
+  --accent-2: #d97757;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(217, 119, 87, .12);
+  --accent-line: rgba(217, 119, 87, .4);
+  --accent-soft-2: rgba(217, 119, 87, .07);
+  --accent-line-2: rgba(217, 119, 87, .28);
+  --accent-ink-2: #9a4b2e;
+
+  --ok: #3f7d5c;
+  --ok-soft: rgba(63, 125, 92, .12);
+  --ok-soft-2: rgba(63, 125, 92, .07);
+  --ok-line: rgba(63, 125, 92, .45);
+  --ok-line-2: rgba(63, 125, 92, .4);
+
+  --bad: #b3453b;
+  --bad-soft: rgba(179, 69, 59, .1);
+  --bad-soft-2: rgba(179, 69, 59, .06);
+  --bad-line: rgba(179, 69, 59, .42);
+  --bad-line-2: rgba(179, 69, 59, .35);
+
+  --warn: #9a6b1f;
+  --warn-soft: rgba(154, 107, 31, .12);
+  --warn-line: rgba(154, 107, 31, .35);
+
+  --tint: rgba(31, 30, 29, .04);
+  --track: rgba(31, 30, 29, .1);
+  --toast-bg: #f4f3ee;
+  --modal-bg: #faf9f5;
+  --backdrop: rgba(31, 30, 29, .35);
+  --placeholder-stripes: repeating-linear-gradient(135deg, rgba(217, 119, 87, .05) 0 12px, transparent 12px 24px);
+
+  --shadow: none;
+  --brand-glow: none;
+  --ring: 0 0 0 3px rgba(217, 119, 87, .18);
+
+  --font-ui: ui-sans-serif, system-ui, "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Songti TC", "Noto Serif TC", Georgia, serif;
+  --line-height: 1.72;
+
+  --lv-na: #d9d4c7;
+  --lv-33: #d9a15c;
+  --lv-66: #7fa98c;
+
+  --btn-primary: #d97757;
+  --btn-primary-hover: #c96a4c;
+}
+
+html[data-theme="claude"] .panel { box-shadow: none; }
+html[data-theme="claude"] .brand-mark { color: #fff; }
+
+/* ---------- Gemini 深色：Luminous Dark ---------- */
+
+html[data-theme="gemini-dark"] {
+  --bg: #131314;
+  --bg-grad: none;
+  --header-bg: rgba(19, 19, 20, .92);
+  --sidebar-bg: #1b1c1d;
+  --surface: #1e1f20;
+  --surface-2: #212224;
+  --surface-3: #282a2c;
+  --input-bg: #1b1c1d;
+  --hover-bg: #2a2c2e;
+  --border: #2e3032;
+  --border-strong: #3a3c3f;
+  --border-hover: #4a4d51;
+  --text: #e3e3e3;
+  --muted: #a8abb0;
+  --dim: #8a8d92;
+
+  --accent: #9b72cb;
+  --accent-2: #d96570;
+  --accent-ink: #131314;
+  --accent-soft: rgba(155, 114, 203, .16);
+  --accent-line: rgba(155, 114, 203, .45);
+  --accent-soft-2: rgba(66, 133, 244, .14);
+  --accent-line-2: rgba(66, 133, 244, .4);
+  --accent-ink-2: #8ab4f8;
+
+  --ok: #6dd58c;
+  --ok-soft: rgba(109, 213, 140, .14);
+  --ok-soft-2: rgba(109, 213, 140, .08);
+  --ok-line: rgba(109, 213, 140, .55);
+  --ok-line-2: rgba(109, 213, 140, .45);
+
+  --bad: #f28b82;
+  --bad-soft: rgba(242, 139, 130, .14);
+  --bad-soft-2: rgba(242, 139, 130, .08);
+  --bad-line: rgba(242, 139, 130, .55);
+  --bad-line-2: rgba(242, 139, 130, .45);
+
+  --warn: #fdd663;
+  --warn-soft: rgba(253, 214, 99, .14);
+  --warn-line: rgba(253, 214, 99, .4);
+
+  --tint: rgba(227, 227, 227, .04);
+  --track: rgba(227, 227, 227, .12);
+  --toast-bg: #282a2c;
+  --modal-bg: #1e1f20;
+  --backdrop: rgba(0, 0, 0, .6);
+  --placeholder-stripes: repeating-linear-gradient(135deg, rgba(155, 114, 203, .05) 0 12px, transparent 12px 24px);
+
+  --shadow: 0 18px 44px rgba(0, 0, 0, .5);
+  --brand-glow: none;
+  --ring: 0 0 0 3px rgba(155, 114, 203, .28);
+
+  --font-ui: ui-sans-serif, system-ui, "Google Sans", "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-display: var(--font-ui);
+  --line-height: 1.65;
+
+  --radius: 22px;
+  --radius-sm: 12px;
+
+  --lv-na: #3a3c3f;
+  --lv-33: #f0a35e;
+  --lv-66: #8fd6a5;
+
+  --btn-primary: linear-gradient(135deg, #4285f4, #9b72cb 55%, #d96570);
+  --btn-primary-hover: linear-gradient(135deg, #5a93f5, #a881d6 55%, #e0757f);
+}
+
+html[data-theme="gemini-dark"] .panel { border-radius: 22px; }
+html[data-theme="gemini-dark"] .btn { border-radius: 999px; }
+html[data-theme="gemini-dark"] .badge { border-radius: 999px; }
+html[data-theme="gemini-dark"] .brand-mark { border-radius: 50%; }
+
+/* ---------- Gemini 淺色 ---------- */
+
+html[data-theme="gemini-light"] {
+  --bg: #ffffff;
+  --bg-grad: none;
+  --header-bg: rgba(255, 255, 255, .92);
+  --sidebar-bg: #f0f4f9;
+  --surface: #ffffff;
+  --surface-2: #f0f4f9;
+  --surface-3: #e9eef6;
+  --input-bg: #f7f9fc;
+  --hover-bg: #e9eef6;
+  --border: #dde3ea;
+  --border-strong: #cfd6df;
+  --border-hover: #b7c0cc;
+  --text: #1f1f1f;
+  --muted: #5e5e5e;
+  --dim: #7d7d7d;
+
+  --accent: #1a73e8;
+  --accent-2: #9b72cb;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(26, 115, 232, .1);
+  --accent-line: rgba(26, 115, 232, .38);
+  --accent-soft-2: rgba(155, 114, 203, .1);
+  --accent-line-2: rgba(155, 114, 203, .32);
+  --accent-ink-2: #7b4fa8;
+
+  --ok: #137333;
+  --ok-soft: rgba(19, 115, 51, .1);
+  --ok-soft-2: rgba(19, 115, 51, .06);
+  --ok-line: rgba(19, 115, 51, .38);
+  --ok-line-2: rgba(19, 115, 51, .32);
+
+  --bad: #c5221f;
+  --bad-soft: rgba(197, 34, 31, .09);
+  --bad-soft-2: rgba(197, 34, 31, .05);
+  --bad-line: rgba(197, 34, 31, .38);
+  --bad-line-2: rgba(197, 34, 31, .3);
+
+  --warn: #a05a00;
+  --warn-soft: rgba(160, 90, 0, .1);
+  --warn-line: rgba(160, 90, 0, .3);
+
+  --tint: rgba(31, 31, 31, .035);
+  --track: rgba(31, 31, 31, .1);
+  --toast-bg: #ffffff;
+  --modal-bg: #ffffff;
+  --backdrop: rgba(31, 31, 31, .35);
+  --placeholder-stripes: repeating-linear-gradient(135deg, rgba(26, 115, 232, .04) 0 12px, transparent 12px 24px);
+
+  --shadow: 0 12px 30px rgba(31, 31, 31, .08);
+  --brand-glow: none;
+  --ring: 0 0 0 3px rgba(26, 115, 232, .18);
+
+  --font-ui: ui-sans-serif, system-ui, "Google Sans", "Inter", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-display: var(--font-ui);
+  --line-height: 1.65;
+
+  --radius: 22px;
+  --radius-sm: 12px;
+
+  --lv-na: #dde3ea;
+  --lv-33: #e2a25c;
+  --lv-66: #7fbf95;
+
+  --btn-primary: linear-gradient(135deg, #1a73e8, #6f86e8 55%, #9b72cb);
+  --btn-primary-hover: linear-gradient(135deg, #2f83f2, #8298ec 55%, #a986d4);
+}
+
+html[data-theme="gemini-light"] .panel { border-radius: 22px; }
+html[data-theme="gemini-light"] .btn { border-radius: 999px; }
+html[data-theme="gemini-light"] .badge { border-radius: 999px; }
+html[data-theme="gemini-light"] .brand-mark { border-radius: 50%; }
+
+/* ---------- Swiss：International Typographic Style ---------- */
+
+html[data-theme="swiss"] {
+  --bg: #f7f5f0;
+  --bg-grad: none;
+  --header-bg: #f7f5f0;
+  --sidebar-bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #ffffff;
+  --surface-3: #efeee9;
+  --input-bg: #ffffff;
+  --hover-bg: #efeee9;
+  --border: #d5d2c8;
+  --border-strong: #111111;
+  --border-hover: #da291c;
+  --text: #111111;
+  --muted: #4a4a4a;
+  --dim: #6b6b6b;
+
+  --accent: #da291c;
+  --accent-2: #111111;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(218, 41, 28, .08);
+  --accent-line: rgba(218, 41, 28, .45);
+  --accent-soft-2: rgba(17, 17, 17, .06);
+  --accent-line-2: rgba(17, 17, 17, .3);
+  --accent-ink-2: #111111;
+
+  --ok: #0f7a3d;
+  --ok-soft: rgba(15, 122, 61, .1);
+  --ok-soft-2: rgba(15, 122, 61, .05);
+  --ok-line: rgba(15, 122, 61, .4);
+  --ok-line-2: rgba(15, 122, 61, .35);
+
+  --bad: #c1121f;
+  --bad-soft: rgba(193, 18, 31, .08);
+  --bad-soft-2: rgba(193, 18, 31, .04);
+  --bad-line: rgba(193, 18, 31, .4);
+  --bad-line-2: rgba(193, 18, 31, .35);
+
+  --warn: #9a6b00;
+  --warn-soft: rgba(154, 107, 0, .1);
+  --warn-line: rgba(154, 107, 0, .3);
+
+  --tint: rgba(17, 17, 17, .035);
+  --track: rgba(17, 17, 17, .12);
+  --toast-bg: #ffffff;
+  --modal-bg: #ffffff;
+  --backdrop: rgba(17, 17, 17, .45);
+  --placeholder-stripes: repeating-linear-gradient(135deg, rgba(17, 17, 17, .03) 0 12px, transparent 12px 24px);
+
+  --shadow: none;
+  --brand-glow: none;
+  --ring: 0 0 0 2px #da291c;
+
+  --font-ui: "Helvetica Neue", Helvetica, Arial, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-display: "Helvetica Neue", Helvetica, Arial, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --line-height: 1.5;
+
+  --radius: 0;
+  --radius-sm: 0;
+
+  --lv-na: #d8d8d8;
+  --lv-33: #f0a05a;
+  --lv-66: #7fa98c;
+
+  --btn-primary: #111111;
+  --btn-primary-hover: #da291c;
+}
+
+html[data-theme="swiss"] .panel,
+html[data-theme="swiss"] .btn,
+html[data-theme="swiss"] .input,
+html[data-theme="swiss"] .select,
+html[data-theme="swiss"] .textarea,
+html[data-theme="swiss"] .modal,
+html[data-theme="swiss"] .opt,
+html[data-theme="swiss"] .badge,
+html[data-theme="swiss"] .stat,
+html[data-theme="swiss"] .lecture-item,
+html[data-theme="swiss"] .topic-head,
+html[data-theme="swiss"] .toast,
+html[data-theme="swiss"] .app-tab {
+  border-radius: 0;
+}
+
+html[data-theme="swiss"] .panel { box-shadow: none; }
+html[data-theme="swiss"] .brand-mark { background: #111111; color: #ffffff; border-radius: 0; }
+
+html[data-theme="swiss"] .page-head h1 {
+  font-size: 30px;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+}
+
+html[data-theme="swiss"] .panel-head h3 {
+  font-size: 12px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+html[data-theme="swiss"] .stat .v { font-size: 30px; font-weight: 700; }
+
+/* 淺色主題的可讀性微調：tab / 按鈕文字 */
+html[data-theme="claude"] .app-tab.is-active,
+html[data-theme="gemini-light"] .app-tab.is-active,
+html[data-theme="swiss"] .app-tab.is-active {
+  color: var(--text);
+}
