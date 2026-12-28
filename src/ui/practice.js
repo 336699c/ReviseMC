@@ -176,19 +176,27 @@
     ]);
   }
 
+  /* 每次呈現題目都重新洗牌；只影響顯示順序，不改動存檔的選項與 answer */
+  function shuffleOptions(q) {
+    return util.shuffleIndices((q.options || []).length);
+  }
+
   function buildMcCard(q) {
+    var order = shuffleOptions(q);
     var feedback = h('div', { class: 'q-feedback', hidden: true });
     var nextBtn = h('button', {
       type: 'button', class: 'btn btn-primary', text: '下一題', hidden: true,
       onclick: advance
     });
 
-    var buttons = q.options.map(function (text, index) {
+    var buttons = order.map(function (originalIndex, position) {
       var btn = h('button', { type: 'button', class: 'opt' }, [
-        h('span', { class: 'opt-key', text: String.fromCharCode(65 + index) }),
-        h('span', { class: 'opt-text', text: text })
+        h('span', { class: 'opt-key', text: String.fromCharCode(65 + position) }),
+        h('span', { class: 'opt-text', text: q.options[originalIndex] })
       ]);
-      btn.addEventListener('click', function () { choose(index, buttons, feedback, nextBtn); });
+      btn.addEventListener('click', function () {
+        choose(originalIndex, order, buttons, feedback, nextBtn);
+      });
       return btn;
     });
 
@@ -219,17 +227,19 @@
     renderSidebarBody();
   }
 
-  function choose(index, buttons, feedback, nextBtn) {
+  function choose(originalIndex, order, buttons, feedback, nextBtn) {
     var q = session.current;
     if (!q || session.answeredThis) return;
     session.answeredThis = true;
 
-    var isCorrect = index === q.answer;
+    var isCorrect = originalIndex === q.answer;
+    var answerPosition = order.indexOf(q.answer);
 
-    buttons.forEach(function (btn, i) {
+    buttons.forEach(function (btn, position) {
+      var original = order[position];
       btn.disabled = true;
-      if (i === q.answer) btn.classList.add('is-correct');
-      if (i === index && !isCorrect) btn.classList.add('is-wrong');
+      if (original === q.answer) btn.classList.add('is-correct');
+      if (original === originalIndex && !isCorrect) btn.classList.add('is-wrong');
     });
 
     dom.clear(feedback);
@@ -238,22 +248,22 @@
       class: 'q-verdict ' + (isCorrect ? 'is-ok' : 'is-bad'),
       text: isCorrect
         ? '答對了'
-        : '答錯了，正確答案是 ' + String.fromCharCode(65 + q.answer)
+        : '答錯了，正確答案是 ' + String.fromCharCode(65 + answerPosition)
     }));
 
-    feedback.appendChild(h('div', { class: 'exp-list' }, q.options.map(function (text, i) {
+    feedback.appendChild(h('div', { class: 'exp-list' }, order.map(function (original, position) {
       var cls = 'exp-item';
-      if (i === q.answer) cls += ' is-correct';
-      else if (i === index) cls += ' is-wrong';
+      if (original === q.answer) cls += ' is-correct';
+      else if (original === originalIndex) cls += ' is-wrong';
 
       return h('div', { class: cls }, [
         h('div', { class: 'exp-head' }, [
-          h('span', { class: 'opt-key', text: String.fromCharCode(65 + i) }),
-          h('span', { text: text })
+          h('span', { class: 'opt-key', text: String.fromCharCode(65 + position) }),
+          h('span', { text: q.options[original] })
         ]),
         h('p', {
           class: 'exp-text',
-          text: q.explanations && q.explanations[i] ? q.explanations[i] : '（沒有提供解釋）'
+          text: q.explanations && q.explanations[original] ? q.explanations[original] : '（沒有提供解釋）'
         })
       ]);
     })));

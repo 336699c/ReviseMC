@@ -152,6 +152,26 @@
     return n;
   }
 
+  /* 回傳 0..length-1 的隨機排列；random 可注入以便測試 */
+  function shuffleIndices(length, random) {
+    var rand = typeof random === 'function' ? random : Math.random;
+    var order = [];
+    for (var i = 0; i < length; i += 1) order.push(i);
+
+    for (var j = order.length - 1; j > 0; j -= 1) {
+      var k = Math.floor(rand() * (j + 1));
+      var tmp = order[j];
+      order[j] = order[k];
+      order[k] = tmp;
+    }
+
+    /* 洗回原順序時做一次輪換，避免看起來沒打亂 */
+    var unchanged = order.every(function (value, index) { return value === index; });
+    if (order.length > 1 && unchanged) order.push(order.shift());
+
+    return order;
+  }
+
   return {
     normKey: normKey,
     trimStr: trimStr,
@@ -170,6 +190,7 @@
     formatPct: formatPct,
     formatDateTime: formatDateTime,
     escapeHtml: escapeHtml,
-    clampInt: clampInt
+    clampInt: clampInt,
+    shuffleIndices: shuffleIndices
   };
 });
